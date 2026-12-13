@@ -86,12 +86,12 @@
       width: 100%;
       flex: 1;
       min-height: 0;
-      background: #6e4a3a;
+      background: #163326;
       overflow: hidden;
     }
     .env.open .cakebox {
       flex: none;
-      aspect-ratio: 1 / 1.02;
+      aspect-ratio: 3 / 4;
       height: auto;
       overflow: hidden;
     }
@@ -137,7 +137,9 @@
       position: absolute;
       left: 50%;
       top: 50%;
-      width: 90%;
+      width: auto;
+      height: 96%;
+      max-width: 100%;
       transform: translate(-50%, -50%);
       pointer-events: none;
     }
@@ -187,9 +189,9 @@
       right: 10px;
       bottom: 8px;
       z-index: 8;
-      color: #f4e6d4;
+      color: #fff;
       font-weight: 800;
-      text-shadow: 0 1px 4px #000;
+      text-shadow: 0 0 4px #000, 0 1px 3px #000, 0 2px 8px #000;
       font-size: 15px;
       text-align: right;
     }
@@ -229,7 +231,7 @@
       color: #5c5346;
     }
     .note {
-      min-height: 1.4em;
+      min-height: 0;
       max-width: min(92vw, 360px);
       text-align: center;
       font-weight: 800;
@@ -237,6 +239,7 @@
       line-height: 1.5;
       color: #2c2416;
     }
+    .note:empty { display: none; }
     .note.to { text-align: left; font-size: 18px; }
     .note.msg { text-align: center; margin-top: 8px; }
     .note.from { text-align: right; margin-top: 8px; font-size: 18px; }
