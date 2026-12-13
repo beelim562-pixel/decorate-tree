@@ -183,6 +183,25 @@
       cursor: pointer;
     }
     #bin.hot { background: #8b2a22; }
+    #xform {
+      position: absolute;
+      z-index: 46;
+      display: none;
+      gap: 6px;
+      pointer-events: auto;
+    }
+    #xform.show { display: flex; }
+    #xform button {
+      width: 44px;
+      height: 44px;
+      border: 0;
+      border-radius: 12px;
+      font: inherit;
+      font-weight: 800;
+      font-size: 22px;
+      background: #f4e6d4;
+      color: #1a100c;
+    }
     #byline {
       position: absolute;
       right: 82px;
@@ -602,6 +621,11 @@
         <canvas id="sprinkles"></canvas>
         <img id="bottle" alt="">
         <button id="bin" type="button" title="Trash">🗑</button>
+        <div id="xform">
+          <button type="button" id="xfMinus">−</button>
+          <button type="button" id="xfPlus">+</button>
+          <button type="button" id="xfRot">↻</button>
+        </div>
         <label id="byline">by: <input id="byname" maxlength="24" placeholder="____" autocomplete="off"></label>
       </div>
     </div>
@@ -781,15 +805,17 @@
         drawFlake(sctx, b.position.x, b.position.y, b.sw / 2, b.render.fillStyle);
       });
       syncKitties();
+      tickClimb();
     }
     function syncKitties() {
       Composite.allBodies(world).forEach((b) => {
         if (b.label !== "kitty") return;
         const el = b.el;
-        if (!el || !el.isConnected) return;
+        if (!el || !el.isConnected || el._climb) return;
         el.style.left = (b.position.x - b.kw / 2) + "px";
         el.style.top = (b.position.y - b.kh / 2) + "px";
-        el.style.transform = "rotate(" + b.angle + "rad)";
+        el._bodyAng = b.angle * 180 / Math.PI;
+        applyPieceXform(el);
         if (!b.isStatic) {
           const speed = Math.hypot(b.velocity.x, b.velocity.y);
           if (engine.timing.timestamp - (b.born || 0) > 700 && speed < 0.38) {
@@ -809,18 +835,28 @@
       const spec = PETS[id];
       if (!spec) return;
       setSauce(null);
-      const live = Composite.allBodies(world).filter((b) => b.label === "kitty").length;
+      const live = stage.querySelectorAll(".kitty").length;
       if (live >= 12) return;
-      const c = cakeStageRect();
-      const x = c.x + (Math.random() - 0.5) * c.w * 0.5;
-      const y = Math.max(24, c.y - 36);
       const el = document.createElement("img");
       el.className = "kitty";
       el.src = spec.src;
       el.alt = spec.label;
+      el.dataset.pet = id;
+      el._scale = 1;
+      el._rot = 0;
       el.style.width = spec.w + "px";
       el.style.height = spec.h + "px";
       stage.appendChild(el);
+      if (id === "black") {
+        const st = savedStrokes[savedStrokes.length - 1];
+        if (st && startClimb(el, st)) {
+          history.push({ type: "kitty", el: el });
+          return;
+        }
+      }
+      const c = cakeStageRect();
+      const x = c.x + (Math.random() - 0.5) * c.w * 0.5;
+      const y = Math.max(24, c.y - 36);
       const body = Bodies.rectangle(x, y, spec.w * 0.7, spec.h * 0.58, {
         restitution: 0.32,
         friction: 0.55,
@@ -837,6 +873,86 @@
       Body.setAngularVelocity(body, (Math.random() - 0.5) * 0.1);
       Composite.add(world, body);
       history.push({ type: "kitty", body: body, el: el });
+    }
+    function strokePts(st) {
+      return (st.pts || []).map((p) => (Array.isArray(p) ? { x: p[0], y: p[1] } : p));
+    }
+    function pathInfo(pts) {
+      const seg = [];
+      let total = 0;
+      for (let i = 1; i < pts.length; i++) {
+        const d = Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+        seg.push(d);
+        total += d;
+      }
+      return { pts: pts, seg: seg, total: total };
+    }
+    function atDist(info, dist) {
+      if (!info.pts.length) return { x: 0, y: 0, ang: 0 };
+      if (info.total < 1) return { x: info.pts[0].x, y: info.pts[0].y, ang: 0 };
+      let d = dist;
+      if (d < 0) d = 0;
+      if (d > info.total) d = info.total;
+      for (let i = 0; i < info.seg.length; i++) {
+        const len = info.seg[i];
+        if (d <= len || i === info.seg.length - 1) {
+          const t = len ? d / len : 0;
+          const a = info.pts[i], b = info.pts[i + 1] || a;
+          return {
+            x: a.x + (b.x - a.x) * t,
+            y: a.y + (b.y - a.y) * t,
+            ang: Math.atan2(b.y - a.y, b.x - a.x)
+          };
+        }
+        d -= len;
+      }
+      const last = info.pts[info.pts.length - 1];
+      return { x: last.x, y: last.y, ang: 0 };
+    }
+    function startClimb(el, st) {
+      const pts = strokePts(st);
+      if (pts.length < 4) return false;
+      const info = pathInfo(pts);
+      if (info.total < 36) return false;
+      if (el._body) {
+        Composite.remove(world, el._body);
+        el._body = null;
+      }
+      el._climb = { info: info, dist: 0, dir: 1, last: performance.now() };
+      el.classList.add("piece");
+      if (!el._dragOn) {
+        el._dragOn = true;
+        makeDrag(el);
+      }
+      return true;
+    }
+    function tickClimb() {
+      const now = performance.now();
+      stage.querySelectorAll(".kitty").forEach((el) => {
+        const c = el._climb;
+        if (!c || el._dragging) return;
+        const dt = Math.min(0.05, (now - c.last) / 1000);
+        c.last = now;
+        c.dist += c.dir * 56 * dt;
+        if (c.dist >= c.info.total) { c.dist = c.info.total; c.dir = -1; }
+        if (c.dist <= 0) { c.dist = 0; c.dir = 1; }
+        const p = atDist(c.info, c.dist);
+        const w = el.offsetWidth || 72;
+        const h = el.offsetHeight || 58;
+        el.style.left = (p.x - w / 2) + "px";
+        el.style.top = (p.y - h / 2) + "px";
+        el._climbAng = p.ang * 180 / Math.PI + (c.dir < 0 ? 180 : 0);
+        applyPieceXform(el);
+      });
+    }
+    function applyPieceXform(el) {
+      const sc = el._scale || 1;
+      const rot = el._rot || 0;
+      if (el._climb) {
+        el.style.transform = "rotate(" + ((el._climbAng || 0) + rot) + "deg) scale(" + sc + ")";
+      } else {
+        el.style.transform = "rotate(" + ((el._bodyAng || 0) + rot) + "deg) scale(" + sc + ")";
+      }
     }
     Events.on(engine, "afterUpdate", drawSprinkles);
 
@@ -1063,6 +1179,10 @@
         if (sauceId === "cream") creamDrawn = true;
         savedStrokes.push({ id: sauceId, pts: pts.map((p) => [p.x, p.y]) });
         history.push({ type: "stroke" });
+        const st = savedStrokes[savedStrokes.length - 1];
+        stage.querySelectorAll('.kitty[data-pet="black"]').forEach((el) => {
+          if (!el._climb) startClimb(el, st);
+        });
       }
       pts = [];
       const r = stage.getBoundingClientRect();
@@ -1120,6 +1240,8 @@
         el.src = spec.src;
         el.alt = "";
       }
+      el._scale = 1;
+      el._rot = 0;
       stage.appendChild(el);
       makeDrag(el);
       history.push({ type: "piece", el });
@@ -1127,47 +1249,105 @@
     }
 
     function makeDrag(el) {
-      let ox = 0, oy = 0, dragging = false;
+      let ox = 0, oy = 0, dragging = false, moved = false;
       el.addEventListener("pointerdown", (e) => {
         if (sauceId) return;
+        if (e.target.closest && e.target.closest("#xform")) return;
         dragging = true;
+        moved = false;
+        el._dragging = true;
         document.querySelectorAll(".piece").forEach((p) => p.classList.remove("picked"));
         el.classList.add("picked");
         el.style.zIndex = "15";
         const r = el.getBoundingClientRect();
         ox = e.clientX - r.left;
         oy = e.clientY - r.top;
+        showXform(el);
         e.preventDefault();
         e.stopPropagation();
       });
       window.addEventListener("pointermove", (e) => {
         if (!dragging) return;
         const sr = stage.getBoundingClientRect();
-        el.style.left = (e.clientX - sr.left - ox) + "px";
-        el.style.top = (e.clientY - sr.top - oy) + "px";
+        const nx = e.clientX - sr.left - ox;
+        const ny = e.clientY - sr.top - oy;
+        if (!moved && Math.hypot(nx - parseFloat(el.style.left || 0), ny - parseFloat(el.style.top || 0)) > 8) {
+          moved = true;
+          el._climb = null;
+        }
+        el.style.left = nx + "px";
+        el.style.top = ny + "px";
         if (el._body) {
           Body.setPosition(el._body, {
-            x: e.clientX - sr.left - ox + el._body.kw / 2,
-            y: e.clientY - sr.top - oy + el._body.kh / 2
+            x: nx + (el._body.kw / 2),
+            y: ny + (el._body.kh / 2)
           });
         }
         const br = bin.getBoundingClientRect();
         const hit = e.clientX >= br.left && e.clientX <= br.right && e.clientY >= br.top && e.clientY <= br.bottom;
         bin.classList.toggle("hot", hit);
+        showXform(el);
       });
       window.addEventListener("pointerup", (e) => {
         if (!dragging) return;
         dragging = false;
+        el._dragging = false;
         const br = bin.getBoundingClientRect();
         const hit = e.clientX >= br.left && e.clientX <= br.right && e.clientY >= br.top && e.clientY <= br.bottom;
         bin.classList.remove("hot");
         if (hit) {
           history.push({ type: "remove", el });
           if (el._body) Composite.remove(world, el._body);
+          el._climb = null;
+          hideXform();
           el.remove();
+        } else {
+          showXform(el);
         }
       });
     }
+
+    const xform = document.getElementById("xform");
+    function showXform(el) {
+      if (!el || !el.isConnected) {
+        hideXform();
+        return;
+      }
+      xform._el = el;
+      xform.classList.add("show");
+      const left = parseFloat(el.style.left) || 0;
+      const top = parseFloat(el.style.top) || 0;
+      const w = el.offsetWidth || 72;
+      const h = el.offsetHeight || 48;
+      xform.style.left = Math.max(4, left + w / 2 - 70) + "px";
+      xform.style.top = Math.min(stage.clientHeight - 52, top + h + 6) + "px";
+    }
+    function hideXform() {
+      xform.classList.remove("show");
+      xform._el = null;
+    }
+    function bumpScale(el, mul) {
+      el._scale = Math.max(0.45, Math.min(2.4, (el._scale || 1) * mul));
+      applyPieceXform(el);
+      showXform(el);
+    }
+    document.getElementById("xfMinus").onclick = (e) => {
+      e.stopPropagation();
+      if (xform._el) bumpScale(xform._el, 0.85);
+    };
+    document.getElementById("xfPlus").onclick = (e) => {
+      e.stopPropagation();
+      if (xform._el) bumpScale(xform._el, 1.18);
+    };
+    document.getElementById("xfRot").onclick = (e) => {
+      e.stopPropagation();
+      const el = xform._el;
+      if (!el) return;
+      el._rot = (el._rot || 0) + 15;
+      applyPieceXform(el);
+      showXform(el);
+    };
+    xform.addEventListener("pointerdown", (e) => e.stopPropagation());
 
     const tray = document.getElementById("tray");
     function showCat(id) {
@@ -1301,6 +1481,7 @@
       savedStrokes = [];
       history = [];
       setSauce(null);
+      hideXform();
     }
     document.getElementById("clear").onclick = () => resetCake();
 
