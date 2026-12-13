@@ -45,24 +45,26 @@
     h1 { font-size: 18px; margin: 0 0 6px; }
     h2 { font-size: 13px; margin: 10px 0 8px; color: #e8d5c4; font-weight: 700; }
     p.hint { margin: 0 0 10px; font-size: 13px; color: #e8d5c4; }
-    .item {
+    .cats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
       width: 100%;
-      margin: 0 0 8px;
+    }
+    .cat {
+      flex: 1 1 40%;
+      min-height: 48px;
       border: 0;
       border-radius: 14px;
-      padding: 8px 10px;
+      padding: 12px 10px;
       font: inherit;
-      font-weight: 700;
-      font-size: 14px;
+      font-weight: 800;
+      font-size: 15px;
       cursor: pointer;
       color: var(--ink);
       background: var(--card);
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      text-align: left;
     }
-    .item img { height: 42px; width: auto; display: block; }
+    .cat.on { background: #c45c4a; color: #fff; }
     .stage-wrap {
       display: flex;
       flex-direction: column;
@@ -228,11 +230,18 @@
     }
     .sauce img { height: 78px; width: auto; display: block; margin: 0 auto 4px; }
     .sauce.active { border-color: #c45c4a; background: #fff3ee; }
+    .tray-hint {
+      margin: 8px auto;
+      color: #6a5a4e;
+      font-weight: 800;
+      font-size: 15px;
+    }
     @media (max-width: 800px) {
       .wrap { grid-template-columns: 1fr; grid-template-rows: auto 1fr auto; }
-      aside { grid-row: auto; display: flex; flex-wrap: wrap; gap: 8px; max-height: 22vh; }
-      aside h1, aside h2, aside p { width: 100%; }
-      aside .item { width: auto; flex: 1 1 28%; }
+      aside { grid-row: auto; display: flex; flex-wrap: wrap; gap: 8px; max-height: none; padding: 8px 10px; }
+      aside h1, aside .designed { display: none; }
+      aside h2, aside p { width: 100%; }
+      .cat { flex: 1 1 18%; min-width: 72px; font-size: 14px; padding: 10px 6px; }
       .tray { grid-column: auto; }
     }
     .screen {
@@ -540,25 +549,14 @@
     <aside>
       <h1>Decorate a Tree</h1>
       <p class="designed">designed by Bernice Lam</p>
-      <p class="hint">Tap a toy. Draw tinsel on the tree.</p>
-      <h2>Toys 裝飾</h2>
-      <button class="item" data-id="star"><img src="img/star.png" alt="">Star</button>
-      <button class="item" data-id="bauble-red"><img src="img/bauble-red.png" alt="">Red ball</button>
-      <button class="item" data-id="bauble-gold"><img src="img/bauble-gold.png" alt="">Gold ball</button>
-      <button class="item" data-id="bauble-blue"><img src="img/bauble-blue.png" alt="">Blue ball</button>
-      <button class="item" data-id="candy-cane"><img src="img/candy-cane.png" alt="">Candy cane</button>
-      <h2>Christmas 聖誕</h2>
-      <button class="item" data-id="santa"><img src="img/santa.png" alt="">Santa</button>
-      <button class="item" data-id="snowman"><img src="img/snowman.png" alt="">Snowman</button>
-      <button class="item" data-id="reindeer"><img src="img/reindeer.png" alt="">Reindeer</button>
-      <button class="item" data-id="gift"><img src="img/gift.png" alt="">Gift</button>
-      <h2>Lights 燈</h2>
-      <button class="item" data-id="candle"><img src="img/candle.png" alt="">Red</button>
-      <button class="item" data-id="candle-yellow"><img src="img/candle-yellow.png" alt="">Yellow</button>
-      <button class="item" data-id="candle-blue"><img src="img/candle-blue.png" alt="">Blue</button>
-      <button class="item" data-id="candle-green"><img src="img/candle-green.png" alt="">Green</button>
-      <button class="item" data-id="candle-pink"><img src="img/candle-pink.png" alt="">Pink</button>
-      <button class="item" type="button" id="sprinkleBtn">Snow 雪</button>
+      <p class="hint">Tap a category.</p>
+      <div class="cats" id="cats">
+        <button class="cat on" type="button" data-cat="ornaments">Ornaments</button>
+        <button class="cat" type="button" data-cat="christmas">Christmas</button>
+        <button class="cat" type="button" data-cat="lights">Lights</button>
+        <button class="cat" type="button" data-cat="draw">Draw</button>
+        <button class="cat" type="button" data-cat="snow">Snow</button>
+      </div>
     </aside>
     <div class="stage-wrap">
       <div class="tools">
@@ -579,17 +577,7 @@
         <label id="byline">by: <input id="byname" maxlength="24" placeholder="____" autocomplete="off"></label>
       </div>
     </div>
-    <div class="tray" id="tray">
-      <button class="sauce" data-sauce="cream" type="button">
-        <img src="img/tinsel.png" alt="">Tinsel
-      </button>
-      <button class="sauce" data-sauce="chocolate" type="button">
-        <img src="img/lights.png" alt="">Lights
-      </button>
-      <button class="sauce" data-sauce="strawberry" type="button">
-        <img src="img/ribbon-deco.png" alt="">Ribbon
-      </button>
-    </div>
+    <div class="tray" id="tray"></div>
   </div>
   <script src="vendor/matter.min.js"></script>
   <script>
@@ -610,9 +598,32 @@
       "candle-pink": { src: "img/candle-pink.png", w: 26, flame: true }
     };
     const SAUCES = {
-      cream: { src: "img/tinsel.png", kind: "tinsel", mid: "#e8eef2", hi: "#ffffff", sh: "#8aa0b0", w: 6.2 },
-      chocolate: { src: "img/lights.png", kind: "lights", mid: "#e6b422", hi: "#ffe9a0", sh: "#8a5a10", w: 6.2 },
-      strawberry: { src: "img/ribbon-deco.png", kind: "ribbon", mid: "#c2181e", hi: "#ffc3b6", sh: "#6b0d10", w: 6.2 }
+      cream: { src: "img/tinsel.png", kind: "tinsel", mid: "#e8eef2", hi: "#ffffff", sh: "#8aa0b0", w: 6.2, label: "Tinsel" },
+      chocolate: { src: "img/lights.png", kind: "lights", mid: "#e6b422", hi: "#ffe9a0", sh: "#8a5a10", w: 6.2, label: "Lights" },
+      strawberry: { src: "img/ribbon-deco.png", kind: "ribbon", mid: "#c2181e", hi: "#ffc3b6", sh: "#6b0d10", w: 6.2, label: "Ribbon" }
+    };
+    const ITEM_LABELS = {
+      star: "Star",
+      "bauble-red": "Red ball",
+      "bauble-gold": "Gold ball",
+      "bauble-blue": "Blue ball",
+      "candy-cane": "Candy cane",
+      santa: "Santa",
+      snowman: "Snowman",
+      reindeer: "Reindeer",
+      gift: "Gift",
+      candle: "Red",
+      "candle-yellow": "Yellow",
+      "candle-blue": "Blue",
+      "candle-green": "Green",
+      "candle-pink": "Pink"
+    };
+    const CATS = {
+      ornaments: { items: ["star", "bauble-red", "bauble-gold", "bauble-blue", "candy-cane"] },
+      christmas: { items: ["santa", "snowman", "reindeer", "gift"] },
+      lights: { items: ["candle", "candle-yellow", "candle-blue", "candle-green", "candle-pink"] },
+      draw: { sauces: ["cream", "chocolate", "strawberry"] },
+      snow: { snow: true }
     };
 
     const stage = document.getElementById("stage");
@@ -784,8 +795,6 @@
       history.push({ type: "sprinkles", bodies: added });
       checkMission();
     }
-
-    document.getElementById("sprinkleBtn").onclick = () => pourSprinkles();
 
     function hash01(n) {
       const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
@@ -1058,6 +1067,66 @@
       });
     }
 
+    const tray = document.getElementById("tray");
+    function showCat(id) {
+      const spec = CATS[id];
+      if (!spec) return;
+      setSauce(null);
+      document.querySelectorAll(".cat").forEach((b) => b.classList.toggle("on", b.dataset.cat === id));
+      tray.innerHTML = "";
+      if (spec.items) {
+        spec.items.forEach((itemId) => {
+          const it = ITEMS[itemId];
+          if (!it) return;
+          const btn = document.createElement("button");
+          btn.className = "sauce";
+          btn.type = "button";
+          btn.dataset.id = itemId;
+          btn.innerHTML = "<img src=\"" + it.src + "\" alt=\"\">" + (ITEM_LABELS[itemId] || itemId);
+          tray.appendChild(btn);
+        });
+      } else if (spec.sauces) {
+        spec.sauces.forEach((sid) => {
+          const s = SAUCES[sid];
+          const btn = document.createElement("button");
+          btn.className = "sauce";
+          btn.type = "button";
+          btn.dataset.sauce = sid;
+          btn.innerHTML = "<img src=\"" + s.src + "\" alt=\"\">" + (s.label || sid);
+          tray.appendChild(btn);
+        });
+      } else if (spec.snow) {
+        const btn = document.createElement("button");
+        btn.className = "sauce";
+        btn.type = "button";
+        btn.dataset.snow = "1";
+        btn.textContent = "Snow";
+        tray.appendChild(btn);
+      }
+    }
+    document.getElementById("cats").addEventListener("click", (e) => {
+      const btn = e.target.closest(".cat");
+      if (btn) showCat(btn.dataset.cat);
+    });
+    tray.addEventListener("click", (e) => {
+      const snow = e.target.closest("[data-snow]");
+      if (snow) {
+        pourSprinkles();
+        return;
+      }
+      const sauceBtn = e.target.closest("[data-sauce]");
+      if (sauceBtn) {
+        setSauce(sauceBtn.dataset.sauce === sauceId ? null : sauceBtn.dataset.sauce);
+        return;
+      }
+      const itemBtn = e.target.closest("[data-id]");
+      if (itemBtn) {
+        const r = stage.getBoundingClientRect();
+        place(itemBtn.dataset.id, r.left + r.width * 0.5, r.top + r.height * 0.42);
+      }
+    });
+    showCat("ornaments");
+
     const bin = document.getElementById("bin");
     bin.onclick = (e) => {
       e.stopPropagation();
@@ -1067,19 +1136,6 @@
         picked.remove();
       }
     };
-
-    document.querySelectorAll(".item[data-id]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const r = stage.getBoundingClientRect();
-        place(btn.dataset.id, r.left + r.width * 0.5, r.top + r.height * 0.42);
-      });
-    });
-
-    document.querySelectorAll(".sauce").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        setSauce(btn.dataset.sauce === sauceId ? null : btn.dataset.sauce);
-      });
-    });
 
     sauce.addEventListener("pointerdown", (e) => {
       if (!sauceId) return;
