@@ -170,6 +170,11 @@
     .cakebox .piece.kitty.in {
       transform: rotate(var(--rot, 0deg)) scale(1);
     }
+    .cakebox .piece.kitty.climb,
+    .cakebox .piece.kitty.climb.in {
+      transition: opacity .28s ease;
+      transform: none;
+    }
     .cakebox .piece.candle { overflow: visible; max-width: 10%; }
     .cakebox .piece.candle img { width: 100%; height: auto; display: block; }
     .flame {
@@ -535,6 +540,7 @@
       const ww = row[3] != null ? row[3] * sx : Math.min(cake.w * 0.22, 72);
       const img = document.createElement("img");
       img.className = "piece kitty";
+      img.dataset.pet = id;
       img.src = "img/cat-" + id + ".gif";
       img.style.width = ww + "px";
       img.style.left = (cake.x + row[1] * sx) + "px";
@@ -545,11 +551,76 @@
 
     let replayTok = 0;
     let sprinkleRaf = 0;
+    let climbRaf = 0;
+
+    function pathInfo(pts) {
+      const seg = [];
+      let total = 0;
+      for (let i = 1; i < pts.length; i++) {
+        const d = Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+        seg.push(d);
+        total += d;
+      }
+      return { pts: pts, seg: seg, total: total };
+    }
+    function atDist(info, dist) {
+      if (!info.pts.length) return { x: 0, y: 0, ang: 0 };
+      if (info.total < 1) return { x: info.pts[0].x, y: info.pts[0].y, ang: 0 };
+      let d = dist;
+      if (d < 0) d = 0;
+      if (d > info.total) d = info.total;
+      for (let i = 0; i < info.seg.length; i++) {
+        const len = info.seg[i];
+        if (d <= len || i === info.seg.length - 1) {
+          const t = len ? d / len : 0;
+          const a = info.pts[i], b = info.pts[i + 1] || a;
+          return {
+            x: a.x + (b.x - a.x) * t,
+            y: a.y + (b.y - a.y) * t,
+            ang: Math.atan2(b.y - a.y, b.x - a.x)
+          };
+        }
+        d -= len;
+      }
+      const last = info.pts[info.pts.length - 1];
+      return { x: last.x, y: last.y, ang: 0 };
+    }
+    function startCardClimb(el, pts) {
+      if (!pts || pts.length < 4) return false;
+      const info = pathInfo(pts);
+      if (info.total < 24) return false;
+      el.classList.add("climb");
+      el._climb = { info: info, dist: 0, dir: 1, last: performance.now() };
+      return true;
+    }
+    function tickCardClimb(tok) {
+      if (tok !== replayTok) return;
+      const now = performance.now();
+      document.querySelectorAll("#box .kitty.climb").forEach((el) => {
+        const c = el._climb;
+        if (!c) return;
+        const dt = Math.min(0.05, (now - c.last) / 1000);
+        c.last = now;
+        c.dist += c.dir * 48 * dt;
+        if (c.dist >= c.info.total) { c.dist = c.info.total; c.dir = -1; }
+        if (c.dist <= 0) { c.dist = 0; c.dir = 1; }
+        const p = atDist(c.info, c.dist);
+        const w = el.offsetWidth || 56;
+        const h = el.offsetHeight || 40;
+        el.style.left = (p.x - w / 2) + "px";
+        el.style.top = (p.y - h / 2) + "px";
+        const ang = p.ang * 180 / Math.PI + (c.dir < 0 ? 180 : 0);
+        el.style.transform = "rotate(" + ang + "deg)";
+      });
+      climbRaf = requestAnimationFrame(() => tickCardClimb(tok));
+    }
 
     function stopReplay() {
       replayTok += 1;
       if (sprinkleRaf) cancelAnimationFrame(sprinkleRaf);
       sprinkleRaf = 0;
+      if (climbRaf) cancelAnimationFrame(climbRaf);
+      climbRaf = 0;
     }
 
     function wait(ms, tok) {
@@ -559,6 +630,8 @@
     async function playReplay(data) {
       const tok = ++replayTok;
       if (sprinkleRaf) cancelAnimationFrame(sprinkleRaf);
+      if (climbRaf) cancelAnimationFrame(climbRaf);
+      climbRaf = 0;
       const ctx = render(data);
       if (!ctx || tok !== replayTok) return;
       const { box, sc, kc, w, h, cake, sx, sy } = ctx;
@@ -612,6 +685,15 @@
         petEls[i].classList.add("in");
         if (!(await wait(180, tok))) return;
       }
+      const pathPts = [];
+      strokes.forEach((st) => { st.pts.forEach((p) => pathPts.push(p)); });
+      let climbing = false;
+      petEls.forEach((el, i) => {
+        const row = (data.a || [])[i];
+        const wantClimb = el.dataset.pet === "black" || (row && row[6]);
+        if (wantClimb && startCardClimb(el, pathPts)) climbing = true;
+      });
+      if (climbing) tickCardClimb(tok);
       const grains = (data.k || []).map((g) => ({
         x: cake.x + g[0] * sx,
         y0: cake.y - 24,

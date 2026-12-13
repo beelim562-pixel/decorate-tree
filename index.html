@@ -920,6 +920,7 @@
         el._body = null;
       }
       el._climb = { info: info, dist: 0, dir: 1, last: performance.now() };
+      el._strokeI = typeof st._i === "number" ? st._i : savedStrokes.length - 1;
       el.classList.add("piece");
       if (!el._dragOn) {
         el._dragOn = true;
@@ -1634,7 +1635,8 @@
           Math.round(((r.top - cr.top) / cr.height) * 1000),
           Math.round((r.width / cr.width) * 1000),
           Math.round(el._rot || 0),
-          Math.round((el._scale || 1) * 100)
+          Math.round((el._scale || 1) * 100),
+          el.dataset.pet === "black" ? 1 : 0
         ]);
       });
       const s = savedStrokes.map((st) => [
