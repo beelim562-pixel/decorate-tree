@@ -163,6 +163,13 @@
       opacity: 1;
       transform: scale(1);
     }
+    .cakebox .piece.kitty {
+      max-width: 36%;
+      z-index: 5;
+    }
+    .cakebox .piece.kitty.in {
+      transform: rotate(var(--rot, 0deg)) scale(1);
+    }
     .cakebox .piece.candle { overflow: visible; max-width: 10%; }
     .cakebox .piece.candle img { width: 100%; height: auto; display: block; }
     .flame {
@@ -303,6 +310,7 @@
   </div>
   <script>
     const ITEM_IDS = ["star","bauble-red","bauble-gold","bauble-blue","candy-cane","santa","snowman","reindeer","gift","candle","candle-yellow","candle-blue","candle-green","candle-pink"];
+    const PET_IDS = ["calico","orange","tabby","white","black","cone","blep"];
     const ITEM_W = [72,56,56,56,36,72,62,70,58,26,26,26,26,26];
     const SAUCE_IDS = ["cream","chocolate","strawberry"];
     const SAUCES = {
@@ -521,6 +529,20 @@
       return img;
     }
 
+    function makePet(row, cake, sx, sy) {
+      const id = PET_IDS[row[0]];
+      if (!id) return null;
+      const ww = row[3] != null ? row[3] * sx : Math.min(cake.w * 0.22, 72);
+      const img = document.createElement("img");
+      img.className = "piece kitty";
+      img.src = "img/cat-" + id + ".gif";
+      img.style.width = ww + "px";
+      img.style.left = (cake.x + row[1] * sx) + "px";
+      img.style.top = (cake.y + row[2] * sy) + "px";
+      img.style.setProperty("--rot", (row[4] || 0) + "deg");
+      return img;
+    }
+
     let replayTok = 0;
     let sprinkleRaf = 0;
 
@@ -577,6 +599,18 @@
         }
         done.push(st);
         paintSauce();
+      }
+      const petEls = [];
+      (data.a || []).forEach((row) => {
+        const el = makePet(row, cake, sx, sy);
+        if (!el) return;
+        box.appendChild(el);
+        petEls.push(el);
+      });
+      for (let i = 0; i < petEls.length; i++) {
+        if (tok !== replayTok) return;
+        petEls[i].classList.add("in");
+        if (!(await wait(180, tok))) return;
       }
       const grains = (data.k || []).map((g) => ({
         x: cake.x + g[0] * sx,

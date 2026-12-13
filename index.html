@@ -243,6 +243,7 @@
       overflow-x: auto;
       align-items: stretch;
     }
+    .tray.hide { display: none; }
     .sauce {
       flex: 1 0 90px;
       max-width: 140px;
@@ -1353,6 +1354,16 @@
     function showCat(id) {
       const spec = CATS[id];
       if (!spec) return;
+      if (showCat.open === id && !tray.classList.contains("hide")) {
+        tray.classList.add("hide");
+        tray.innerHTML = "";
+        document.querySelectorAll(".cat").forEach((b) => b.classList.remove("on"));
+        showCat.open = null;
+        setSauce(null);
+        return;
+      }
+      showCat.open = id;
+      tray.classList.remove("hide");
       setSauce(null);
       document.querySelectorAll(".cat").forEach((b) => b.classList.toggle("on", b.dataset.cat === id));
       tray.innerHTML = "";
@@ -1599,13 +1610,31 @@
       const cake = document.getElementById("cake");
       const cr = cake.getBoundingClientRect();
       const p = [];
-      stage.querySelectorAll(".piece").forEach((el) => {
+      stage.querySelectorAll(".piece:not(.kitty)").forEach((el) => {
+        const idx = ITEM_IDS.indexOf(el.dataset.id);
+        if (idx < 0) return;
         const r = el.getBoundingClientRect();
         p.push([
-          ITEM_IDS.indexOf(el.dataset.id),
+          idx,
           Math.round(((r.left - cr.left) / cr.width) * 1000),
           Math.round(((r.top - cr.top) / cr.height) * 1000),
           Math.round((r.width / cr.width) * 1000)
+        ]);
+      });
+      const PET_IDS = ["calico", "orange", "tabby", "white", "black", "cone", "blep"];
+      const a = [];
+      stage.querySelectorAll(".kitty").forEach((el) => {
+        if (a.length >= 6) return;
+        const idx = PET_IDS.indexOf(el.dataset.pet);
+        if (idx < 0) return;
+        const r = el.getBoundingClientRect();
+        a.push([
+          idx,
+          Math.round(((r.left - cr.left) / cr.width) * 1000),
+          Math.round(((r.top - cr.top) / cr.height) * 1000),
+          Math.round((r.width / cr.width) * 1000),
+          Math.round(el._rot || 0),
+          Math.round((el._scale || 1) * 100)
         ]);
       });
       const s = savedStrokes.map((st) => [
@@ -1642,7 +1671,7 @@
         m: (document.getElementById("msgBody").value || "").trim().slice(0, 80),
         f: (document.getElementById("msgFrom").value || "").trim().slice(0, 40),
         c: msgColor,
-        p, s, k
+        p, s, k, a
       };
     }
 
