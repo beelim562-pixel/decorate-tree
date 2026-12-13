@@ -108,11 +108,12 @@
       left: 50%;
       top: 50%;
       width: auto;
-      height: min(88%, 640px);
-      max-width: 72%;
+      height: min(90%, 560px);
+      max-width: 46%;
       transform: translate(-50%, -50%);
       pointer-events: none;
       user-select: none;
+      object-fit: contain;
     }
     #sauceBake, #sauce {
       position: absolute;
@@ -214,9 +215,11 @@
       font-weight: 800;
       font-size: 16px;
       text-shadow: 0 1px 4px rgba(0,0,0,.7);
+      max-width: calc(100% - 100px);
     }
     #byname {
-      width: 8em;
+      width: 12em;
+      max-width: 42vw;
       border: 0;
       background: transparent;
       color: inherit;
@@ -272,6 +275,27 @@
       aside h2, aside p { width: 100%; }
       .cat { flex: 1 1 18%; min-width: 72px; font-size: 14px; padding: 10px 6px; }
       .tray { grid-column: auto; }
+    }
+    @media (orientation: landscape) {
+      .wrap {
+        grid-template-columns: minmax(132px, 22vw) 1fr;
+        grid-template-rows: auto 1fr auto;
+      }
+      aside {
+        grid-column: 1;
+        grid-row: 1 / span 3;
+        display: flex;
+        flex-direction: column;
+        flex-wrap: nowrap;
+        overflow: auto;
+        max-height: none;
+        padding: 8px;
+      }
+      .stage-wrap { grid-column: 2; grid-row: 1 / span 2; min-height: 0; }
+      .tools { padding: 6px 8px; gap: 6px; }
+      .tools button { padding: 8px 6px; font-size: 13px; min-width: 72px; flex: 1 1 16%; }
+      .tray { grid-column: 2; grid-row: 3; }
+      #cake { height: 92%; max-width: 42%; }
     }
     .screen {
       position: fixed;
@@ -413,7 +437,7 @@
     }
     .pop.show { display: flex; }
     .pop .box {
-      width: min(92vw, 420px);
+      width: min(96vw, 640px);
       background: #f4e6d4;
       color: #2a1c16;
       border-radius: 18px;
@@ -457,7 +481,7 @@
     #msgNo, #msgSkip, #prevBack, #stepHear { background: #d9cbb6; color: #2a1c16; }
     .preview-frame {
       width: 100%;
-      height: min(58vh, 520px);
+      height: min(52vh, 380px);
       border: 0;
       border-radius: 12px;
       background: #d4c4ae;
@@ -1613,15 +1637,11 @@
       const cr = cake.getBoundingClientRect();
       function packBox(r, maxFrac) {
         const visW = Math.min(r.width, cr.width * maxFrac);
-        const visH = Math.min(r.height, cr.height * 0.28);
-        let cx = r.left + r.width / 2;
-        let cy = r.top + r.height / 2;
-        const pad = Math.max(visW, visH) * 0.52;
-        cx = Math.min(cr.right - pad, Math.max(cr.left + pad, cx));
-        cy = Math.min(cr.bottom - pad, Math.max(cr.top + pad, cy));
+        const cx = r.left + r.width / 2;
+        const cy = r.top + r.height / 2;
         return [
           Math.round(((cx - visW / 2 - cr.left) / cr.width) * 1000),
-          Math.round(((cy - visH / 2 - cr.top) / cr.height) * 1000),
+          Math.round(((cy - visW * 0.55 - cr.top) / cr.height) * 1000),
           Math.round((visW / cr.width) * 1000)
         ];
       }

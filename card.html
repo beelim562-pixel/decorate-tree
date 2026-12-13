@@ -26,7 +26,7 @@
     .hint { text-align: center; margin: 0; font-weight: 800; }
     .hold {
       position: relative;
-      width: min(92vw, 360px);
+      width: min(96vw, 640px);
       height: auto;
       overflow: visible;
       display: flex;
@@ -64,7 +64,7 @@
       width: 100%;
       height: auto;
       opacity: 1;
-      overflow: visible;
+      overflow: hidden;
       z-index: 5;
       box-shadow: 0 10px 24px rgba(0,0,0,.25);
     }
@@ -91,7 +91,7 @@
     }
     .env.open .cakebox {
       flex: none;
-      aspect-ratio: 3 / 4;
+      aspect-ratio: 16 / 10;
       height: auto;
       overflow: hidden;
     }
@@ -136,12 +136,13 @@
     .cakebox img.base {
       position: absolute;
       left: 50%;
-      top: 52%;
+      top: 50%;
       width: auto;
-      height: 82%;
-      max-width: 88%;
+      height: 88%;
+      max-width: 48%;
       transform: translate(-50%, -50%);
       pointer-events: none;
+      object-fit: contain;
     }
     .cakebox canvas {
       position: absolute;
@@ -508,14 +509,14 @@
       return { box, sc, kc, w, h, cake, sx, sy };
     }
 
-    function makePiece(row, cake, sx, sy) {
+    function makePiece(row, cake, sx, sy, boxW, boxH) {
       const id = ITEM_IDS[row[0]];
       if (!id) return null;
       const ww = Math.min(row[3] != null ? row[3] * sx : Math.min(cake.w * 0.22, ITEM_W[row[0]] || 64), cake.w * 0.22);
       let leftN = cake.x + row[1] * sx;
       let topN = cake.y + row[2] * sy;
-      leftN = Math.min(cake.x + cake.w - ww - 4, Math.max(cake.x + 4, leftN));
-      topN = Math.min(cake.y + cake.h - 8, Math.max(cake.y + 4, topN));
+      leftN = Math.min((boxW || cake.x + cake.w) - ww - 4, Math.max(4, leftN));
+      topN = Math.min((boxH || cake.y + cake.h) - 8, Math.max(4, topN));
       const left = leftN + "px";
       const top = topN + "px";
       if (id === "candle" || id.indexOf("candle") === 0) {
@@ -552,8 +553,11 @@
       img.style.width = ww + "px";
       let left = cake.x + row[1] * sx;
       let top = cake.y + row[2] * sy;
-      left = Math.min(cake.x + cake.w - ww - 4, Math.max(cake.x + 4, left));
-      top = Math.min(cake.y + cake.h - ww * 0.7 - 4, Math.max(cake.y + 4, top));
+      const box = document.getElementById("box");
+      const bw = box ? box.clientWidth : cake.x + cake.w;
+      const bh = box ? box.clientHeight : cake.y + cake.h;
+      left = Math.min(bw - ww - 4, Math.max(4, left));
+      top = Math.min(bh - ww * 0.7 - 4, Math.max(4, top));
       img.style.left = left + "px";
       img.style.top = top + "px";
       img.style.setProperty("--rot", (row[4] || 0) + "deg");
@@ -648,7 +652,7 @@
       const { box, sc, kc, w, h, cake, sx, sy } = ctx;
       const pieces = [];
       (data.p || []).forEach((row) => {
-        const el = makePiece(row, cake, sx, sy);
+        const el = makePiece(row, cake, sx, sy, w, h);
         if (!el) return;
         box.appendChild(el);
         pieces.push(el);
