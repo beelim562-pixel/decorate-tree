@@ -409,23 +409,45 @@
       }
     }
     function drawRibbon(c, points, s) {
-      const half = 5.5;
-      if (points.length < 2) {
-        const p = points[0];
-        c.fillStyle = s.mid;
+      function bow(x, y) {
+        c.fillStyle = "#c2181e";
         c.beginPath();
-        c.ellipse(p.x, p.y, half * 1.4, half * 0.7, 0, 0, Math.PI * 2);
+        c.ellipse(x - 6, y, 6.2, 4.4, -0.45, 0, Math.PI * 2);
         c.fill();
+        c.beginPath();
+        c.ellipse(x + 6, y, 6.2, 4.4, 0.45, 0, Math.PI * 2);
+        c.fill();
+        c.beginPath();
+        c.arc(x, y, 2.8, 0, Math.PI * 2);
+        c.fill();
+        c.strokeStyle = "#c2181e";
+        c.lineCap = "round";
+        c.lineWidth = 2;
+        c.beginPath();
+        c.moveTo(x - 1, y + 2);
+        c.lineTo(x - 5, y + 11);
+        c.moveTo(x + 1, y + 2);
+        c.lineTo(x + 5, y + 11);
+        c.stroke();
+      }
+      if (points.length < 2) {
+        bow(points[0].x, points[0].y);
         return;
       }
-      const ns = normalsOf(points);
+      c.lineCap = "round";
+      c.strokeStyle = "#c2181e";
+      c.lineWidth = 2.4;
       c.beginPath();
-      c.moveTo(points[0].x + ns[0].x * half, points[0].y + ns[0].y * half);
-      for (let i = 1; i < points.length; i++) c.lineTo(points[i].x + ns[i].x * half, points[i].y + ns[i].y * half);
-      for (let i = points.length - 1; i >= 0; i--) c.lineTo(points[i].x - ns[i].x * half, points[i].y - ns[i].y * half);
-      c.closePath();
-      c.fillStyle = s.mid;
-      c.fill();
+      c.moveTo(points[0].x, points[0].y);
+      for (let i = 1; i < points.length; i++) c.lineTo(points[i].x, points[i].y);
+      c.stroke();
+      let dist = 0, next = 18;
+      for (let i = 1; i < points.length; i++) {
+        dist += Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y);
+        if (dist < next) continue;
+        next += 36;
+        bow(points[i].x, points[i].y);
+      }
     }
     function drawTube(c, points, s) {
       if (!points.length) return;
