@@ -1611,17 +1611,27 @@
       if (drawing) commitStroke();
       const cake = document.getElementById("cake");
       const cr = cake.getBoundingClientRect();
+      function packBox(r, maxFrac) {
+        const visW = Math.min(r.width, cr.width * maxFrac);
+        const visH = Math.min(r.height, cr.height * 0.28);
+        let cx = r.left + r.width / 2;
+        let cy = r.top + r.height / 2;
+        const pad = Math.max(visW, visH) * 0.52;
+        cx = Math.min(cr.right - pad, Math.max(cr.left + pad, cx));
+        cy = Math.min(cr.bottom - pad, Math.max(cr.top + pad, cy));
+        return [
+          Math.round(((cx - visW / 2 - cr.left) / cr.width) * 1000),
+          Math.round(((cy - visH / 2 - cr.top) / cr.height) * 1000),
+          Math.round((visW / cr.width) * 1000)
+        ];
+      }
       const p = [];
       stage.querySelectorAll(".piece:not(.kitty)").forEach((el) => {
         const idx = ITEM_IDS.indexOf(el.dataset.id);
         if (idx < 0) return;
         const r = el.getBoundingClientRect();
-        p.push([
-          idx,
-          Math.round(((r.left - cr.left) / cr.width) * 1000),
-          Math.round(((r.top - cr.top) / cr.height) * 1000),
-          Math.round((r.width / cr.width) * 1000)
-        ]);
+        const box = packBox(r, 0.22);
+        p.push([idx, box[0], box[1], box[2]]);
       });
       const PET_IDS = ["calico", "orange", "tabby", "white", "black", "cone", "blep"];
       const a = [];
@@ -1630,11 +1640,9 @@
         const idx = PET_IDS.indexOf(el.dataset.pet);
         if (idx < 0) return;
         const r = el.getBoundingClientRect();
+        const box = packBox(r, 0.16);
         a.push([
-          idx,
-          Math.round(((r.left - cr.left) / cr.width) * 1000),
-          Math.round(((r.top - cr.top) / cr.height) * 1000),
-          Math.round((r.width / cr.width) * 1000),
+          idx, box[0], box[1], box[2],
           Math.round(el._rot || 0),
           Math.round((el._scale || 1) * 100),
           el.dataset.pet === "black" ? 1 : 0

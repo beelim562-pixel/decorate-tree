@@ -136,10 +136,10 @@
     .cakebox img.base {
       position: absolute;
       left: 50%;
-      top: 50%;
+      top: 52%;
       width: auto;
-      height: 96%;
-      max-width: 100%;
+      height: 82%;
+      max-width: 88%;
       transform: translate(-50%, -50%);
       pointer-events: none;
     }
@@ -153,7 +153,7 @@
     .cakebox .piece {
       position: absolute;
       height: auto;
-      max-width: 28%;
+      max-width: 22%;
       pointer-events: none;
       opacity: 0;
       transform: scale(0.45);
@@ -164,7 +164,7 @@
       transform: scale(1);
     }
     .cakebox .piece.kitty {
-      max-width: 36%;
+      max-width: 16%;
       z-index: 5;
     }
     .cakebox .piece.kitty.in {
@@ -197,15 +197,18 @@
     }
     .by {
       position: absolute;
-      left: 10px;
-      right: 10px;
-      bottom: 8px;
+      left: 8px;
+      right: 8px;
+      bottom: 6px;
       z-index: 8;
       color: #fff;
       font-weight: 800;
       text-shadow: 0 0 4px #000, 0 1px 3px #000, 0 2px 8px #000;
-      font-size: 15px;
+      font-size: 13px;
+      line-height: 1.2;
       text-align: right;
+      overflow: visible;
+      word-break: break-word;
     }
     .again {
       margin-top: 18px;
@@ -508,9 +511,13 @@
     function makePiece(row, cake, sx, sy) {
       const id = ITEM_IDS[row[0]];
       if (!id) return null;
-      const ww = row[3] != null ? row[3] * sx : Math.min(cake.w * 0.22, ITEM_W[row[0]] || 64);
-      const left = (cake.x + row[1] * sx) + "px";
-      const top = (cake.y + row[2] * sy) + "px";
+      const ww = Math.min(row[3] != null ? row[3] * sx : Math.min(cake.w * 0.22, ITEM_W[row[0]] || 64), cake.w * 0.22);
+      let leftN = cake.x + row[1] * sx;
+      let topN = cake.y + row[2] * sy;
+      leftN = Math.min(cake.x + cake.w - ww - 4, Math.max(cake.x + 4, leftN));
+      topN = Math.min(cake.y + cake.h - 8, Math.max(cake.y + 4, topN));
+      const left = leftN + "px";
+      const top = topN + "px";
       if (id === "candle" || id.indexOf("candle") === 0) {
         const wrap = document.createElement("div");
         wrap.className = "piece candle";
@@ -537,14 +544,18 @@
     function makePet(row, cake, sx, sy) {
       const id = PET_IDS[row[0]];
       if (!id) return null;
-      const ww = row[3] != null ? row[3] * sx : Math.min(cake.w * 0.22, 72);
+      const ww = Math.min(row[3] != null ? row[3] * sx : cake.w * 0.16, cake.w * 0.16);
       const img = document.createElement("img");
       img.className = "piece kitty";
       img.dataset.pet = id;
       img.src = "img/cat-" + id + ".gif";
       img.style.width = ww + "px";
-      img.style.left = (cake.x + row[1] * sx) + "px";
-      img.style.top = (cake.y + row[2] * sy) + "px";
+      let left = cake.x + row[1] * sx;
+      let top = cake.y + row[2] * sy;
+      left = Math.min(cake.x + cake.w - ww - 4, Math.max(cake.x + 4, left));
+      top = Math.min(cake.y + cake.h - ww * 0.7 - 4, Math.max(cake.y + 4, top));
+      img.style.left = left + "px";
+      img.style.top = top + "px";
       img.style.setProperty("--rot", (row[4] || 0) + "deg");
       return img;
     }
