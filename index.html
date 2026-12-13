@@ -1281,12 +1281,25 @@
       return canvas;
     }
 
-    document.getElementById("qrBtn").onclick = async () => {
+    let shareMode = "card";
+    async function showQr() {
+      document.getElementById("askMsg").classList.remove("show");
+      document.getElementById("editMsg").classList.remove("show");
+      document.getElementById("prevMsg").classList.remove("show");
       toast("Making QR…");
       const url = await shortLink(cardUrl());
       const img = document.getElementById("qrImg");
       img.src = "https://api.qrserver.com/v1/create-qr-code/?size=280x280&margin=8&data=" + encodeURIComponent(url);
       document.getElementById("qrPop").classList.add("show");
+    }
+    function afterMessage() {
+      if (shareMode === "qr") showQr();
+      else showPreview();
+    }
+
+    document.getElementById("qrBtn").onclick = () => {
+      shareMode = "qr";
+      document.getElementById("askMsg").classList.add("show");
     };
     document.getElementById("qrClose").onclick = () => {
       document.getElementById("qrPop").classList.remove("show");
@@ -1423,26 +1436,27 @@
     }
 
     document.getElementById("cardBtn").onclick = () => {
+      shareMode = "card";
       document.getElementById("askMsg").classList.add("show");
     };
     document.getElementById("msgNo").onclick = () => {
       document.getElementById("msgTo").value = "";
       document.getElementById("msgBody").value = "";
       document.getElementById("msgFrom").value = "";
-      showPreview();
+      afterMessage();
     };
     document.getElementById("msgSkip").onclick = () => {
       document.getElementById("msgTo").value = "";
       document.getElementById("msgBody").value = "";
       document.getElementById("msgFrom").value = "";
-      showPreview();
+      afterMessage();
     };
     document.getElementById("msgYes").onclick = () => {
       document.getElementById("askMsg").classList.remove("show");
       document.getElementById("editMsg").classList.add("show");
       document.getElementById("msgTo").focus();
     };
-    document.getElementById("msgSend").onclick = () => showPreview();
+    document.getElementById("msgSend").onclick = () => afterMessage();
     document.getElementById("prevBack").onclick = () => {
       document.getElementById("prevFrame").src = "about:blank";
       document.getElementById("prevMsg").classList.remove("show");
