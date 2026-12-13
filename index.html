@@ -93,7 +93,7 @@
     #undo { background: #5a463c; color: #f4e6d4; }
     #save { background: #c45c4a; color: #fff; }
     #wa { background: #25D366; color: #fff; }
-    #nameBtn { background: #4a6fa5; color: #fff; }
+    #qrBtn { background: #4a6fa5; color: #fff; }
     #cardBtn { background: #9b3a3a; color: #fff; }
     .stage {
       flex: 1;
@@ -391,6 +391,15 @@
       max-height: 90dvh;
       overflow: auto;
     }
+    #qrImg {
+      display: block;
+      width: min(72vw, 280px);
+      height: auto;
+      margin: 10px auto;
+      background: #fff;
+      padding: 10px;
+      border-radius: 12px;
+    }
     .pop h2 { margin: 0 0 12px; font-size: 22px; }
     .pop label { display: block; font-weight: 800; margin: 10px 0 6px; }
     .pop input {
@@ -532,6 +541,15 @@
       </div>
     </div>
   </div>
+  <div class="pop" id="qrPop">
+    <div class="box">
+      <h2>QR</h2>
+      <img id="qrImg" alt="QR">
+      <div class="row">
+        <button id="qrClose" type="button">OK</button>
+      </div>
+    </div>
+  </div>
   <div class="pop" id="stepPop">
     <div class="box stepbox">
       <div class="step-main">
@@ -564,7 +582,7 @@
         <button id="undo" type="button">Undo</button>
         <button id="save" type="button">Save photo</button>
         <button id="wa" type="button">WhatsApp</button>
-        <button id="nameBtn" type="button">Name</button>
+        <button id="qrBtn" type="button">QR</button>
         <button id="cardBtn" type="button">Send card</button>
       </div>
       <div class="stage" id="stage">
@@ -1263,10 +1281,15 @@
       return canvas;
     }
 
-    document.getElementById("nameBtn").onclick = () => {
-      const inp = document.getElementById("byname");
-      inp.focus();
-      inp.select();
+    document.getElementById("qrBtn").onclick = async () => {
+      toast("Making QR…");
+      const url = await shortLink(cardUrl());
+      const img = document.getElementById("qrImg");
+      img.src = "https://api.qrserver.com/v1/create-qr-code/?size=280x280&margin=8&data=" + encodeURIComponent(url);
+      document.getElementById("qrPop").classList.add("show");
+    };
+    document.getElementById("qrClose").onclick = () => {
+      document.getElementById("qrPop").classList.remove("show");
     };
 
     const ITEM_IDS = Object.keys(ITEMS);
