@@ -391,10 +391,11 @@
       width: 176px;
       animation: none;
     }
-    .mascot-cake {
-      width: 110px;
+    .mascot-tree {
+      width: min(42vw, 180px);
       height: auto;
-      animation: mascotBob 1.35s ease-in-out infinite;
+      animation: none;
+      image-rendering: auto;
     }
     @keyframes mascotBob {
       0%, 100% { transform: translateY(0) rotate(-4deg); }
@@ -506,7 +507,7 @@
   <audio id="bgm" src="audio/jingle-bells.mp3" loop preload="auto"></audio>
   <button id="mute" type="button" hidden>🔇</button>
   <div id="intro" class="screen">
-    <img class="mascot mascot-santa" src="img/santa-pixel.gif" alt="Santa" width="176" height="176">
+    <img class="mascot mascot-tree" src="img/tree-home.gif" alt="tree">
     <h1>Decorate a Tree</h1>
     <p>Christmas tree</p>
     <p class="designed">designed by Bernice Lam</p>
@@ -514,7 +515,7 @@
     <p class="credit">Music: Jingle Bells by Kevin MacLeod (incompetech.com) CC BY</p>
   </div>
   <div id="mode" class="screen hide" style="background-image:linear-gradient(rgba(20,10,6,.5),rgba(20,10,6,.6)),url('img/xmas-bg.png')">
-    <img class="mascot mascot-cake" src="img/tree-base.png" alt="tree" width="120" height="196">
+    <img class="mascot mascot-tree" src="img/tree-home.gif" alt="tree">
     <h1>Your name</h1>
     <p class="designed">designed by Bernice Lam</p>
     <input id="nameAsk" maxlength="24" placeholder="Amy" autocomplete="off" autocapitalize="words">
