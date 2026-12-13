@@ -137,6 +137,15 @@
       touch-action: none;
       z-index: 12;
     }
+    .kitty {
+      position: absolute;
+      pointer-events: none;
+      z-index: 22;
+      transform-origin: center center;
+      user-select: none;
+      touch-action: none;
+    }
+    .kitty.piece { pointer-events: auto; cursor: grab; z-index: 22; }
     .piece:active { cursor: grabbing; }
     .piece.picked { outline: 3px solid #f0c36a; outline-offset: 2px; }
     .piece.candle { overflow: visible; }
@@ -574,6 +583,7 @@
         <button class="cat" type="button" data-cat="lights">Lights</button>
         <button class="cat" type="button" data-cat="draw">Draw</button>
         <button class="cat" type="button" data-cat="snow">Snow</button>
+        <button class="cat" type="button" data-cat="cat">Cat</button>
       </div>
     </aside>
     <div class="stage-wrap">
@@ -641,7 +651,17 @@
       christmas: { items: ["santa", "snowman", "reindeer", "gift"] },
       lights: { items: ["candle", "candle-yellow", "candle-blue", "candle-green", "candle-pink"] },
       draw: { sauces: ["cream", "chocolate", "strawberry"] },
-      snow: { snow: true }
+      snow: { snow: true },
+      cat: { pets: ["calico", "orange", "tabby", "white", "black", "cone", "blep"] }
+    };
+    const PETS = {
+      calico: { src: "img/cat-calico.gif", w: 86, h: 58, label: "Calico" },
+      orange: { src: "img/cat-orange.gif", w: 86, h: 58, label: "Orange" },
+      tabby: { src: "img/cat-tabby.gif", w: 86, h: 58, label: "Tabby" },
+      white: { src: "img/cat-white.gif", w: 86, h: 58, label: "White" },
+      black: { src: "img/cat-black.gif", w: 86, h: 58, label: "Black" },
+      cone: { src: "img/cat-cone.gif", w: 72, h: 72, label: "Cone" },
+      blep: { src: "img/cat-blep.gif", w: 72, h: 72, label: "Blep" }
     };
 
     const stage = document.getElementById("stage");
@@ -760,6 +780,63 @@
         }
         drawFlake(sctx, b.position.x, b.position.y, b.sw / 2, b.render.fillStyle);
       });
+      syncKitties();
+    }
+    function syncKitties() {
+      Composite.allBodies(world).forEach((b) => {
+        if (b.label !== "kitty") return;
+        const el = b.el;
+        if (!el || !el.isConnected) return;
+        el.style.left = (b.position.x - b.kw / 2) + "px";
+        el.style.top = (b.position.y - b.kh / 2) + "px";
+        el.style.transform = "rotate(" + b.angle + "rad)";
+        if (!b.isStatic) {
+          const speed = Math.hypot(b.velocity.x, b.velocity.y);
+          if (engine.timing.timestamp - (b.born || 0) > 700 && speed < 0.38) {
+            Body.setVelocity(b, { x: 0, y: 0 });
+            Body.setAngularVelocity(b, 0);
+            Body.setStatic(b, true);
+            el.classList.add("piece");
+            if (!el._dragOn) {
+              el._dragOn = true;
+              makeDrag(el);
+            }
+          }
+        }
+      });
+    }
+    function dropPet(id) {
+      const spec = PETS[id];
+      if (!spec) return;
+      setSauce(null);
+      const live = Composite.allBodies(world).filter((b) => b.label === "kitty").length;
+      if (live >= 12) return;
+      const c = cakeStageRect();
+      const x = c.x + (Math.random() - 0.5) * c.w * 0.5;
+      const y = Math.max(24, c.y - 36);
+      const el = document.createElement("img");
+      el.className = "kitty";
+      el.src = spec.src;
+      el.alt = spec.label;
+      el.style.width = spec.w + "px";
+      el.style.height = spec.h + "px";
+      stage.appendChild(el);
+      const body = Bodies.rectangle(x, y, spec.w * 0.7, spec.h * 0.58, {
+        restitution: 0.32,
+        friction: 0.55,
+        frictionAir: 0.025,
+        density: 0.0018,
+        label: "kitty"
+      });
+      body.el = el;
+      body.kw = spec.w;
+      body.kh = spec.h;
+      body.born = engine.timing.timestamp;
+      el._body = body;
+      Body.setVelocity(body, { x: (Math.random() - 0.5) * 1.4, y: 0.5 });
+      Body.setAngularVelocity(body, (Math.random() - 0.5) * 0.1);
+      Composite.add(world, body);
+      history.push({ type: "kitty", body: body, el: el });
     }
     Events.on(engine, "afterUpdate", drawSprinkles);
 
@@ -1068,6 +1145,12 @@
         const sr = stage.getBoundingClientRect();
         el.style.left = (e.clientX - sr.left - ox) + "px";
         el.style.top = (e.clientY - sr.top - oy) + "px";
+        if (el._body) {
+          Body.setPosition(el._body, {
+            x: e.clientX - sr.left - ox + el._body.kw / 2,
+            y: e.clientY - sr.top - oy + el._body.kh / 2
+          });
+        }
         const br = bin.getBoundingClientRect();
         const hit = e.clientX >= br.left && e.clientX <= br.right && e.clientY >= br.top && e.clientY <= br.bottom;
         bin.classList.toggle("hot", hit);
@@ -1080,6 +1163,7 @@
         bin.classList.remove("hot");
         if (hit) {
           history.push({ type: "remove", el });
+          if (el._body) Composite.remove(world, el._body);
           el.remove();
         }
       });
@@ -1120,6 +1204,17 @@
         btn.dataset.snow = "1";
         btn.textContent = "Snow";
         tray.appendChild(btn);
+      } else if (spec.pets) {
+        spec.pets.forEach((pid) => {
+          const pet = PETS[pid];
+          if (!pet) return;
+          const btn = document.createElement("button");
+          btn.className = "sauce";
+          btn.type = "button";
+          btn.dataset.pet = pid;
+          btn.innerHTML = "<img src=\"" + pet.src + "\" alt=\"\">" + pet.label;
+          tray.appendChild(btn);
+        });
       }
     }
     document.getElementById("cats").addEventListener("click", (e) => {
@@ -1130,6 +1225,11 @@
       const snow = e.target.closest("[data-snow]");
       if (snow) {
         pourSprinkles();
+        return;
+      }
+      const petBtn = e.target.closest("[data-pet]");
+      if (petBtn) {
+        dropPet(petBtn.dataset.pet);
         return;
       }
       const sauceBtn = e.target.closest("[data-sauce]");
@@ -1151,6 +1251,7 @@
       const picked = stage.querySelector(".piece.picked");
       if (picked) {
         history.push({ type: "remove", el: picked });
+        if (picked._body) Composite.remove(world, picked._body);
         picked.remove();
       }
     };
@@ -1187,12 +1288,12 @@
     window.addEventListener("gesturestart", (e) => e.preventDefault());
 
     function resetCake() {
-      stage.querySelectorAll(".piece").forEach((n) => n.remove());
+      stage.querySelectorAll(".piece, .kitty").forEach((n) => n.remove());
       const r = stage.getBoundingClientRect();
       ctx.clearRect(0, 0, r.width, r.height);
       bake.clearRect(0, 0, r.width, r.height);
       Composite.allBodies(world).forEach((b) => {
-        if (b.label === "sprinkle" || b.label === "topping") Composite.remove(world, b);
+        if (b.label === "sprinkle" || b.label === "topping" || b.label === "kitty") Composite.remove(world, b);
       });
       sctx.clearRect(0, 0, r.width, r.height);
       pts = [];
@@ -1226,6 +1327,10 @@
       if (h.type === "sprinkles" && h.bodies) {
         h.bodies.forEach((b) => Composite.remove(world, b));
       }
+      if (h.type === "kitty") {
+        if (h.body) Composite.remove(world, h.body);
+        if (h.el) h.el.remove();
+      }
     };
 
     function snapshot() {
@@ -1248,7 +1353,7 @@
       o.drawImage(cake, cr.left - sr.left, cr.top - sr.top, cr.width, cr.height);
       o.drawImage(sauceBake, 0, 0, w, h);
       o.drawImage(sauce, 0, 0, w, h);
-      stage.querySelectorAll(".piece").forEach((p) => {
+      stage.querySelectorAll(".piece, .kitty").forEach((p) => {
         const src = p.tagName === "IMG" ? p : p.querySelector("img");
         if (!src) return;
         const r = (src.tagName === "IMG" && p !== src) ? src.getBoundingClientRect() : p.getBoundingClientRect();
