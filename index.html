@@ -638,12 +638,12 @@
 
     const { Engine, Runner, Bodies, Body, Composite, Events } = Matter;
     const engine = Engine.create();
-    engine.gravity.y = 1.2;
+    engine.gravity.y = 0.72;
     engine.enableSleeping = true;
     const world = engine.world;
     const runner = Runner.create();
     Runner.run(runner, engine);
-    const SPRINKLE_COLORS = ["#e23b3b", "#2f8f4e", "#f4d35e", "#fff7e8", "#4aa3df", "#f08ab0", "#d4a017"];
+    const SPRINKLE_COLORS = ["#ffffff", "#f4f8ff", "#eaf3fc", "#fffef6"];
     let cakePad = null;
 
     function cakeStageRect() {
@@ -651,8 +651,8 @@
       const cr = document.getElementById("cake").getBoundingClientRect();
       return {
         x: cr.left - sr.left + cr.width / 2,
-        y: cr.top - sr.top + cr.height * 0.48,
-        w: cr.width * 0.7,
+        y: cr.top - sr.top + cr.height * 0.12,
+        w: cr.width,
         h: cr.height
       };
     }
@@ -662,35 +662,60 @@
       Composite.allBodies(world).forEach((b) => {
         if (b.isStatic) Composite.remove(world, b);
       });
-      const c = cakeStageRect();
-      cakePad = Bodies.rectangle(c.x, c.y, c.w, 22, { isStatic: true, friction: 1, frictionStatic: 1, restitution: 0, label: "pad" });
-      const floor = Bodies.rectangle(r.width / 2, r.height + 40, r.width + 200, 80, { isStatic: true, label: "pad" });
-      const wallL = Bodies.rectangle(-40, r.height / 2, 80, r.height + 80, { isStatic: true, label: "pad" });
-      const wallR = Bodies.rectangle(r.width + 40, r.height / 2, 80, r.height + 80, { isStatic: true, label: "pad" });
-      Composite.add(world, [cakePad, floor, wallL, wallR]);
+      const sr = r;
+      const cr = document.getElementById("cake").getBoundingClientRect();
+      const cx = cr.left - sr.left + cr.width / 2;
+      const top = cr.top - sr.top + cr.height * 0.14;
+      const bot = cr.top - sr.top + cr.height * 0.86;
+      const pads = [];
+      const layers = 10;
+      for (let i = 0; i < layers; i++) {
+        const t = i / (layers - 1);
+        const y = top + t * (bot - top);
+        const ww = cr.width * (0.14 + t * 0.64);
+        pads.push(Bodies.rectangle(cx, y, ww, 7, {
+          isStatic: true, friction: 0.95, frictionStatic: 1, restitution: 0.04, label: "pad"
+        }));
+      }
+      const floorY = Math.min(sr.height - 6, bot + 36);
+      pads.push(Bodies.rectangle(sr.width / 2, floorY, sr.width + 120, 18, {
+        isStatic: true, friction: 0.95, frictionStatic: 1, restitution: 0, label: "pad"
+      }));
+      const wallL = Bodies.rectangle(-40, sr.height / 2, 80, sr.height + 80, { isStatic: true, label: "pad" });
+      const wallR = Bodies.rectangle(sr.width + 40, sr.height / 2, 80, sr.height + 80, { isStatic: true, label: "pad" });
+      Composite.add(world, pads.concat([wallL, wallR]));
     }
     resetCakePad();
 
+    function drawFlake(c, x, y, r, col) {
+      c.fillStyle = col;
+      c.strokeStyle = col;
+      c.lineWidth = Math.max(0.7, r * 0.35);
+      c.beginPath();
+      c.arc(x, y, r, 0, Math.PI * 2);
+      c.fill();
+      for (let a = 0; a < 6; a++) {
+        const ang = a * Math.PI / 3;
+        c.beginPath();
+        c.moveTo(x, y);
+        c.lineTo(x + Math.cos(ang) * r * 1.7, y + Math.sin(ang) * r * 1.7);
+        c.stroke();
+      }
+    }
     function drawSprinkles() {
       const r = stage.getBoundingClientRect();
       sctx.clearRect(0, 0, r.width, r.height);
-      const c = cakeStageRect();
       Composite.allBodies(world).forEach((b) => {
         if (b.label !== "sprinkle") return;
         if (!b.isStatic) {
           const speed = Math.hypot(b.velocity.x, b.velocity.y);
-          if (engine.timing.timestamp - (b.born || 0) > 350 && speed < 0.28 && b.position.y > c.y - 50) {
+          if (engine.timing.timestamp - (b.born || 0) > 420 && speed < 0.32) {
             Body.setVelocity(b, { x: 0, y: 0 });
             Body.setAngularVelocity(b, 0);
             Body.setStatic(b, true);
           }
         }
-        sctx.save();
-        sctx.translate(b.position.x, b.position.y);
-        sctx.rotate(b.angle);
-        sctx.fillStyle = b.render.fillStyle;
-        sctx.fillRect(-b.sw / 2, -b.sh / 2, b.sw, b.sh);
-        sctx.restore();
+        drawFlake(sctx, b.position.x, b.position.y, b.sw / 2, b.render.fillStyle);
       });
     }
     Events.on(engine, "afterUpdate", drawSprinkles);
@@ -721,25 +746,24 @@
       if (live > 420) return;
       const t = engine.timing.timestamp;
       const added = [];
-      for (let i = 0; i < 55; i++) {
-        const sw = 7 + Math.random() * 3;
-        const sh = 1.8 + Math.random() * 0.8;
-        const x = c.x + (Math.random() - 0.5) * c.w * 0.72;
-        const y = c.y - 70 - Math.random() * 40;
-        const grain = Bodies.rectangle(x, y, sw, sh, {
-          restitution: 0,
-          friction: 1,
-          frictionStatic: 1,
-          frictionAir: 0.03,
-          density: 0.002,
-          angle: Math.random() * Math.PI,
+      for (let i = 0; i < 48; i++) {
+        const sw = 3.2 + Math.random() * 3.4;
+        const sh = sw;
+        const x = c.x + (Math.random() - 0.5) * c.w * 1.05;
+        const y = c.y - 50 - Math.random() * 70;
+        const grain = Bodies.circle(x, y, sw / 2, {
+          restitution: 0.02,
+          friction: 0.8,
+          frictionStatic: 0.9,
+          frictionAir: 0.045,
+          density: 0.0012,
           label: "sprinkle",
           render: { fillStyle: SPRINKLE_COLORS[i % SPRINKLE_COLORS.length] }
         });
         grain.sw = sw;
         grain.sh = sh;
         grain.born = t;
-        Body.setVelocity(grain, { x: (Math.random() - 0.5) * 0.5, y: 0.6 });
+        Body.setVelocity(grain, { x: (Math.random() - 0.5) * 0.8, y: 0.35 + Math.random() * 0.4 });
         Composite.add(world, grain);
         added.push(grain);
       }

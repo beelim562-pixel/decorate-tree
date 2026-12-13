@@ -307,7 +307,7 @@
       chocolate: { kind: "lights", mid: "#e6b422", hi: "#ffe9a0", sh: "#8a5a10", w: 6.2 },
       strawberry: { kind: "ribbon", mid: "#c2181e", hi: "#ffc3b6", sh: "#6b0d10", w: 6.2 }
     };
-    const SPRINKLE_COLORS = ["#e23b3b","#2f8f4e","#f4d35e","#fff7e8","#4aa3df","#f08ab0","#d4a017"];
+    const SPRINKLE_COLORS = ["#ffffff","#f4f8ff","#eaf3fc","#fffef6"];
 
     function loadData() {
       const q = new URLSearchParams(location.search).get("c") || "";
@@ -600,7 +600,19 @@
           kc.translate(g.x, y);
           kc.rotate(g.rot);
           kc.fillStyle = g.col;
-          kc.fillRect(-g.sw / 2, -g.sh / 2, g.sw, g.sh);
+          kc.strokeStyle = g.col;
+          const rr = Math.max(1.4, Math.min(g.sw, g.sh) / 2);
+          kc.lineWidth = Math.max(0.6, rr * 0.35);
+          kc.beginPath();
+          kc.arc(0, 0, rr, 0, Math.PI * 2);
+          kc.fill();
+          for (let a = 0; a < 6; a++) {
+            const ang = a * Math.PI / 3;
+            kc.beginPath();
+            kc.moveTo(0, 0);
+            kc.lineTo(Math.cos(ang) * rr * 1.7, Math.sin(ang) * rr * 1.7);
+            kc.stroke();
+          }
           kc.restore();
         });
         if (u < 1) sprinkleRaf = requestAnimationFrame(fall);
