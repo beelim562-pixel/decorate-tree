@@ -303,9 +303,9 @@
     const ITEM_W = [72,56,56,56,36,72,62,70,58,26,26,26,26,26];
     const SAUCE_IDS = ["cream","chocolate","strawberry"];
     const SAUCES = {
-      cream: { mid: "#e8eef2", hi: "#ffffff", sh: "#8aa0b0", w: 6.2 },
-      chocolate: { mid: "#e6b422", hi: "#ffe9a0", sh: "#8a5a10", w: 6.2 },
-      strawberry: { mid: "#c2181e", hi: "#ffc3b6", sh: "#6b0d10", w: 6.2 }
+      cream: { kind: "tinsel", mid: "#e8eef2", hi: "#ffffff", sh: "#8aa0b0", w: 6.2 },
+      chocolate: { kind: "lights", mid: "#e6b422", hi: "#ffe9a0", sh: "#8a5a10", w: 6.2 },
+      strawberry: { kind: "ribbon", mid: "#c2181e", hi: "#ffc3b6", sh: "#6b0d10", w: 6.2 }
     };
     const SPRINKLE_COLORS = ["#e23b3b","#2f8f4e","#f4d35e","#fff7e8","#4aa3df","#f08ab0","#d4a017"];
 
@@ -322,26 +322,116 @@
       }
     }
 
+    function hash01(n) {
+      const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+      return x - Math.floor(x);
+    }
+    function normalsOf(points) {
+      const ns = [];
+      for (let i = 0; i < points.length; i++) {
+        const a = points[Math.max(0, i - 1)];
+        const b = points[Math.min(points.length - 1, i + 1)];
+        let dx = b.x - a.x, dy = b.y - a.y;
+        const len = Math.hypot(dx, dy) || 1;
+        ns.push({ x: -dy / len, y: dx / len, tx: dx / len, ty: dy / len });
+      }
+      return ns;
+    }
+    function drawTinsel(c, points) {
+      const cols = ["#f4e7a8", "#e6c35a", "#fff6c8", "#d4af37", "#f8f1d0"];
+      if (points.length < 2) {
+        const p = points[0];
+        for (let k = 0; k < 8; k++) {
+          const a = hash01(k + 3) * Math.PI * 2;
+          const len = 5 + hash01(k + 9) * 9;
+          c.strokeStyle = cols[k % cols.length];
+          c.lineWidth = 1.1;
+          c.beginPath();
+          c.moveTo(p.x, p.y);
+          c.lineTo(p.x + Math.cos(a) * len, p.y + Math.sin(a) * len);
+          c.stroke();
+        }
+        return;
+      }
+      const ns = normalsOf(points);
+      c.lineCap = "round";
+      c.strokeStyle = "#d4af37";
+      c.lineWidth = 1.6;
+      c.beginPath();
+      c.moveTo(points[0].x, points[0].y);
+      for (let i = 1; i < points.length; i++) c.lineTo(points[i].x, points[i].y);
+      c.stroke();
+      for (let i = 0; i < points.length; i++) {
+        const p = points[i], n = ns[i];
+        for (let k = 0; k < 4; k++) {
+          const h = hash01(i * 17 + k * 9);
+          const side = k % 2 === 0 ? 1 : -1;
+          const len = 5 + h * 11;
+          c.strokeStyle = cols[(i + k) % cols.length];
+          c.lineWidth = 1 + hash01(i + k + 2) * 0.8;
+          c.beginPath();
+          c.moveTo(p.x, p.y);
+          c.lineTo(p.x + n.x * side * len, p.y + n.y * side * len);
+          c.stroke();
+        }
+      }
+    }
+    function drawLights(c, points) {
+      c.lineCap = "round";
+      if (points.length < 2) {
+        const p = points[0];
+        c.fillStyle = "#e6b422";
+        c.beginPath();
+        c.arc(p.x, p.y, 5, 0, Math.PI * 2);
+        c.fill();
+        return;
+      }
+      c.strokeStyle = "#4a3a28";
+      c.lineWidth = 2.2;
+      c.beginPath();
+      c.moveTo(points[0].x, points[0].y);
+      for (let i = 1; i < points.length; i++) c.lineTo(points[i].x, points[i].y);
+      c.stroke();
+      let dist = 0, next = 0;
+      for (let i = 1; i < points.length; i++) {
+        dist += Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y);
+        if (dist < next) continue;
+        next += 22;
+        const p = points[i];
+        c.fillStyle = "#e6b422";
+        c.beginPath();
+        c.arc(p.x, p.y, 5.2, 0, Math.PI * 2);
+        c.fill();
+        c.fillStyle = "#fff3b0";
+        c.beginPath();
+        c.arc(p.x - 1.3, p.y - 1.5, 2.1, 0, Math.PI * 2);
+        c.fill();
+      }
+    }
+    function drawRibbon(c, points, s) {
+      const half = 5.5;
+      if (points.length < 2) {
+        const p = points[0];
+        c.fillStyle = s.mid;
+        c.beginPath();
+        c.ellipse(p.x, p.y, half * 1.4, half * 0.7, 0, 0, Math.PI * 2);
+        c.fill();
+        return;
+      }
+      const ns = normalsOf(points);
+      c.beginPath();
+      c.moveTo(points[0].x + ns[0].x * half, points[0].y + ns[0].y * half);
+      for (let i = 1; i < points.length; i++) c.lineTo(points[i].x + ns[i].x * half, points[i].y + ns[i].y * half);
+      for (let i = points.length - 1; i >= 0; i--) c.lineTo(points[i].x - ns[i].x * half, points[i].y - ns[i].y * half);
+      c.closePath();
+      c.fillStyle = s.mid;
+      c.fill();
+    }
     function drawTube(c, points, s) {
       if (!points.length) return;
-      c.lineCap = "round";
-      c.lineJoin = "round";
-      const w = s.w;
-      function stroke(color, width, ox, oy, alpha) {
-        c.save();
-        c.globalAlpha = alpha == null ? 1 : alpha;
-        c.strokeStyle = color;
-        c.lineWidth = width;
-        c.beginPath();
-        c.moveTo(points[0].x + ox, points[0].y + oy);
-        for (let i = 1; i < points.length; i++) c.lineTo(points[i].x + ox, points[i].y + oy);
-        if (points.length === 1) c.lineTo(points[0].x + ox + 0.01, points[0].y + oy);
-        c.stroke();
-        c.restore();
-      }
-      stroke(s.sh, w + 1.3, 0.4, 0.8, 1);
-      stroke(s.mid, w, 0, 0, 1);
-      stroke(s.hi, Math.max(1.2, w * 0.28), -0.8, -1, 0.55);
+      if (s.kind === "tinsel") return drawTinsel(c, points);
+      if (s.kind === "lights") return drawLights(c, points);
+      if (s.kind === "ribbon") return drawRibbon(c, points, s);
     }
 
     function cakeRect(box) {
