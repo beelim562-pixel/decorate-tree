@@ -253,6 +253,20 @@
     .screen h1 { font-size: 28px; margin: 0; }
     .screen p { margin: 0; font-size: 16px; color: #f4e6d4; }
     .screen .row { display: flex; gap: 12px; width: min(92%, 520px); }
+    #nameAsk {
+      width: min(92%, 420px);
+      font: inherit;
+      font-size: 28px;
+      font-weight: 800;
+      text-align: center;
+      padding: 14px 16px;
+      border: 0;
+      border-radius: 16px;
+      background: #fff;
+      color: #1a100c;
+    }
+    #nameGo { background: #2f8f4e; color: #fff; flex: 1; }
+    #missionBar { display: none !important; }
     .screen button, #missionBar button {
       border: 0;
       border-radius: 16px;
@@ -454,11 +468,11 @@
   </div>
   <div id="mode" class="screen hide" style="background-image:linear-gradient(rgba(20,10,6,.5),rgba(20,10,6,.6)),url('img/xmas-bg.png')">
     <img class="mascot mascot-cake" src="img/tree-base.png" alt="tree" width="120" height="196">
-    <h1>Choose</h1>
+    <h1>Your name</h1>
     <p class="designed">designed by Bernice Lam</p>
+    <input id="nameAsk" maxlength="24" placeholder="Amy" autocomplete="off" autocapitalize="words">
     <div class="row">
-      <button id="btnFree" type="button">Free play</button>
-      <button id="btnMissions" type="button">Missions</button>
+      <button id="nameGo" type="button">OK</button>
     </div>
   </div>
   <div id="missionBar">
@@ -1417,25 +1431,29 @@
       playBgm();
       document.getElementById("intro").classList.add("hide");
       document.getElementById("mode").classList.remove("hide");
+      const inp = document.getElementById("nameAsk");
+      inp.value = (document.getElementById("byname").value || "").trim();
+      setTimeout(() => inp.focus(), 200);
     };
-    muteBtn.onclick = () => {
-      bgm.muted = !bgm.muted;
-      muteBtn.textContent = bgm.muted ? "🔇" : "🔊";
-    };
-    document.getElementById("btnFree").onclick = () => {
+    function startDecorate() {
+      const name = (document.getElementById("nameAsk").value || "").trim();
+      if (!name) {
+        toast("Write your name.");
+        document.getElementById("nameAsk").focus();
+        return;
+      }
+      document.getElementById("byname").value = name.slice(0, 24);
       missionOn = false;
       document.getElementById("mode").classList.add("hide");
       document.getElementById("missionBar").classList.remove("show");
-    };
-    document.getElementById("btnMissions").onclick = () => {
-      missionOn = true;
-      taskI = 0;
-      starN = 0;
-      document.getElementById("mode").classList.add("hide");
-      document.getElementById("missionBar").classList.add("show");
-      resetCake();
-      showTask();
-      openStepTab(TASKS[0], "Let's start");
+    }
+    document.getElementById("nameGo").onclick = startDecorate;
+    document.getElementById("nameAsk").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") startDecorate();
+    });
+    muteBtn.onclick = () => {
+      bgm.muted = !bgm.muted;
+      muteBtn.textContent = bgm.muted ? "🔇" : "🔊";
     };
     document.getElementById("mHome").onclick = () => {
       missionOn = false;
