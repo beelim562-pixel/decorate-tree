@@ -165,7 +165,7 @@
       transform: scale(1);
     }
     .cakebox .piece.kitty {
-      max-width: 16%;
+      max-width: none;
       z-index: 5;
     }
     .cakebox .piece.kitty.in {
@@ -545,7 +545,7 @@
     function makePet(row, cake, sx, sy) {
       const id = PET_IDS[row[0]];
       if (!id) return null;
-      const ww = Math.min(row[3] != null ? row[3] * sx : cake.w * 0.16, cake.w * 0.16);
+      const ww = Math.max(16, (row[3] != null ? row[3] * sx : 36));
       const img = document.createElement("img");
       img.className = "piece kitty";
       img.dataset.pet = id;

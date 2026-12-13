@@ -705,13 +705,13 @@
       cat: { pets: ["calico", "orange", "tabby", "white", "black", "cone", "blep"] }
     };
     const PETS = {
-      calico: { src: "img/cat-calico.gif", w: 86, h: 58, label: "Calico" },
-      orange: { src: "img/cat-orange.gif", w: 86, h: 58, label: "Orange" },
-      tabby: { src: "img/cat-tabby.gif", w: 86, h: 58, label: "Tabby" },
-      white: { src: "img/cat-white.gif", w: 86, h: 58, label: "White" },
-      black: { src: "img/cat-black.gif", w: 86, h: 58, label: "Black" },
-      cone: { src: "img/cat-cone.gif", w: 72, h: 72, label: "Cone" },
-      blep: { src: "img/cat-blep.gif", w: 72, h: 72, label: "Blep" }
+      calico: { src: "img/cat-calico.gif", w: 36, h: 24, label: "Calico" },
+      orange: { src: "img/cat-orange.gif", w: 36, h: 24, label: "Orange" },
+      tabby: { src: "img/cat-tabby.gif", w: 36, h: 24, label: "Tabby" },
+      white: { src: "img/cat-white.gif", w: 36, h: 24, label: "White" },
+      black: { src: "img/cat-black.gif", w: 36, h: 24, label: "Black" },
+      cone: { src: "img/cat-cone.gif", w: 32, h: 32, label: "Cone" },
+      blep: { src: "img/cat-blep.gif", w: 32, h: 32, label: "Blep" }
     };
 
     const stage = document.getElementById("stage");
@@ -1354,7 +1354,7 @@
       xform._el = null;
     }
     function bumpScale(el, mul) {
-      el._scale = Math.max(0.45, Math.min(2.4, (el._scale || 1) * mul));
+      el._scale = Math.max(0.8, Math.min(4, (el._scale || 1) * mul));
       applyPieceXform(el);
       showXform(el);
     }
@@ -1660,9 +1660,15 @@
         const idx = PET_IDS.indexOf(el.dataset.pet);
         if (idx < 0) return;
         const r = el.getBoundingClientRect();
-        const box = packBox(r, 0.16);
+        const baseW = parseFloat(el.style.width) || 36;
+        const visW = baseW * (el._scale || 1);
+        const cx = r.left + r.width / 2;
+        const cy = r.top + r.height / 2;
         a.push([
-          idx, box[0], box[1], box[2],
+          idx,
+          Math.round(((cx - visW / 2 - cr.left) / cr.width) * 1000),
+          Math.round(((cy - visW * 0.4 - cr.top) / cr.height) * 1000),
+          Math.round((visW / cr.width) * 1000),
           Math.round(el._rot || 0),
           Math.round((el._scale || 1) * 100),
           el.dataset.pet === "black" ? 1 : 0
