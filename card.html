@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>A tree for you</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body {
+      font-family: ui-sans-serif, system-ui, "PingFang HK", sans-serif;
+      background: linear-gradient(165deg, #e8dfd0, #d4c4ae);
+      color: #2c2416;
+      overflow: auto;
+    }
+    .stage {
+      min-height: 100%;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 12px 16px 24px;
+      gap: 10px;
+    }
+    .hint { text-align: center; margin: 0; font-weight: 800; }
+    .hold {
+      position: relative;
+      width: min(92vw, 360px);
+      height: auto;
+      overflow: visible;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+    }
+    .letter {
+      position: absolute;
+      left: 7%;
+      right: 7%;
+      bottom: 22%;
+      height: 12%;
+      background: #6e4a3a;
+      overflow: hidden;
+      z-index: 1;
+      opacity: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      transition: height .7s ease, bottom .7s ease, opacity .3s;
+    }
+    .env.open {
+      aspect-ratio: auto;
+      height: auto;
+      overflow: visible;
+    }
+    .env.open .flap,
+    .env.open .front,
+    .env.open .wax { opacity: 0; pointer-events: none; }
+    .env.open .letter {
+      position: relative;
+      left: 0;
+      right: 0;
+      bottom: auto;
+      width: 100%;
+      height: auto;
+      opacity: 1;
+      overflow: visible;
+      z-index: 5;
+      box-shadow: 0 10px 24px rgba(0,0,0,.25);
+    }
+    .paper {
+      display: none;
+      width: auto;
+      margin: 10px 10px 0;
+      padding: 12px 12px 14px;
+      background: repeating-linear-gradient(#fffaf2 0 24px, #ead9c4 24px 25px);
+      border: 1px solid #d4c2a8;
+      box-shadow: inset 0 0 0 4px #f4e8d6;
+      border-radius: 3px;
+      z-index: 6;
+      flex: 0 0 auto;
+    }
+    .paper.show { display: block; }
+    .cakebox {
+      position: relative;
+      width: 100%;
+      flex: 1;
+      min-height: 0;
+      background: #6e4a3a;
+      overflow: hidden;
+    }
+    .env.open .cakebox {
+      flex: none;
+      aspect-ratio: 1 / 1.02;
+      height: auto;
+      overflow: hidden;
+    }
+    .env {
+      width: 100%;
+      aspect-ratio: 5 / 3.2;
+      position: relative;
+      border: 0;
+      background: #d9cbb6;
+      box-shadow: 0 18px 40px rgba(44,36,22,.25);
+      cursor: pointer;
+      padding: 0;
+      overflow: visible;
+      flex: 0 0 auto;
+    }
+    .env .flap {
+      position: absolute;
+      left: 0; right: 0; top: 0;
+      height: 54%;
+      background: #cfc0a8;
+      clip-path: polygon(0 0, 100% 0, 50% 100%);
+      transform-origin: top center;
+      transition: transform .7s cubic-bezier(.22,1,.36,1);
+      z-index: 3;
+    }
+    .env.open .flap { transform: rotateX(180deg); }
+    .env .front {
+      position: absolute;
+      inset: 42% 0 0;
+      background: #d9cbb6;
+      z-index: 2;
+    }
+    .wax {
+      position: absolute;
+      left: 50%; top: 38%;
+      width: 46px; height: 46px;
+      margin-left: -23px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #c45c4a, #7a2c2c);
+      z-index: 4;
+    }
+    .cakebox img.base {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 90%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+    .cakebox canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    .cakebox .piece {
+      position: absolute;
+      height: auto;
+      max-width: 28%;
+      pointer-events: none;
+      opacity: 0;
+      transform: scale(0.45);
+      transition: opacity .28s ease, transform .28s ease;
+    }
+    .cakebox .piece.in {
+      opacity: 1;
+      transform: scale(1);
+    }
+    .cakebox .piece.candle { overflow: visible; max-width: 10%; }
+    .cakebox .piece.candle img { width: 100%; height: auto; display: block; }
+    .flame {
+      position: absolute;
+      left: 50%;
+      top: -14px;
+      width: 10px;
+      height: 18px;
+      margin-left: -5px;
+      pointer-events: none;
+      border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%;
+      background: radial-gradient(circle at 50% 70%, #fff6d2 0 18%, #ffd54a 32%, #ff8a1a 68%, rgba(255,80,0,0) 100%);
+      box-shadow: 0 0 8px 2px rgba(255,160,40,.75);
+      animation: flicker .18s ease-in-out infinite alternate;
+      transform-origin: 50% 100%;
+    }
+    @keyframes flicker {
+      from { transform: scale(0.92, 0.88) rotate(-6deg); opacity: .88; }
+      to { transform: scale(1.08, 1.18) rotate(7deg); opacity: 1; }
+    }
+    .by {
+      position: absolute;
+      left: 10px;
+      right: 10px;
+      bottom: 8px;
+      z-index: 8;
+      color: #f4e6d4;
+      font-weight: 800;
+      text-shadow: 0 1px 4px #000;
+      font-size: 15px;
+      text-align: right;
+    }
+    .again {
+      margin-top: 18px;
+      display: none;
+      border: 0;
+      border-radius: 14px;
+      padding: 12px 18px;
+      font: inherit;
+      font-weight: 800;
+      background: #2c2416;
+      color: #f4efe6;
+    }
+    .again.show, .make.show { display: block; }
+    .again { margin: 0; }
+    body.preview .designed,
+    body.preview .make { display: none !important; }
+    body.preview .stage { min-height: 100%; padding: 8px; }
+    .make {
+      margin: 0;
+      display: none;
+      border: 0;
+      border-radius: 14px;
+      padding: 12px 18px;
+      font: inherit;
+      font-weight: 800;
+      background: #c45c4a;
+      color: #fff;
+      text-decoration: none;
+      text-align: center;
+    }
+    .designed {
+      font-size: 12px;
+      font-weight: 700;
+      margin: 0;
+      color: #5c5346;
+    }
+    .note {
+      min-height: 1.4em;
+      max-width: min(92vw, 360px);
+      text-align: center;
+      font-weight: 800;
+      font-size: 20px;
+      line-height: 1.5;
+      color: #2c2416;
+    }
+    .note.to { text-align: left; font-size: 18px; }
+    .note.msg { text-align: center; margin-top: 8px; }
+    .note.from { text-align: right; margin-top: 8px; font-size: 18px; }
+    .tw {
+      opacity: 0;
+      display: inline-block;
+      animation: none;
+      color: var(--spark);
+      -webkit-text-fill-color: var(--spark);
+    }
+    .tw.on {
+      opacity: 1;
+      color: var(--spark);
+      -webkit-text-fill-color: var(--spark);
+      background: none;
+      filter: none;
+      text-shadow:
+        -1.5px -1.5px 0 #4a3424,
+         1.5px -1.5px 0 #4a3424,
+        -1.5px  1.5px 0 #4a3424,
+         1.5px  1.5px 0 #4a3424;
+      animation: wiggle .7s ease-in-out infinite;
+    }
+    @keyframes shine {
+      from { background-position: 0% 50%; }
+      to { background-position: 220% 50%; }
+    }
+    @keyframes wiggle {
+      0%, 100% { transform: translateY(0) rotate(-2deg); }
+      50% { transform: translateY(-3px) rotate(2deg); }
+    }
+  </style>
+</head>
+<body>
+  <audio id="bgm" src="audio/jingle-bells.mp3" loop preload="auto"></audio>
+  <div class="stage">
+    <p class="hint" id="hint">Tap the envelope</p>
+    <p class="designed">designed by Bernice Lam</p>
+    <div class="hold">
+      <button class="env" id="env" type="button">
+        <div class="letter">
+          <div class="paper" id="paper">
+            <p class="note to" id="noteTo"></p>
+            <p class="note msg" id="noteMsg"></p>
+            <p class="note from" id="noteFrom"></p>
+          </div>
+          <div class="cakebox" id="box">
+            <img class="base" src="img/tree-base.png" alt="">
+            <canvas id="sauce"></canvas>
+            <canvas id="sprinkles"></canvas>
+            <div class="by" id="by">by: ____</div>
+          </div>
+        </div>
+        <div class="flap"></div>
+        <div class="front"></div>
+        <div class="wax"></div>
+      </button>
+    </div>
+    <button class="again" id="again" type="button">Open again</button>
+    <a class="make" id="make" href="index.html">create my card</a>
+  </div>
+  <script>
+    const ITEM_IDS = ["star","bauble-red","bauble-gold","bauble-blue","candy-cane","santa","snowman","reindeer","gift","candle","candle-yellow","candle-blue","candle-green","candle-pink"];
+    const ITEM_W = [72,56,56,56,36,72,62,70,58,26,26,26,26,26];
+    const SAUCE_IDS = ["cream","chocolate","strawberry"];
+    const SAUCES = {
+      cream: { mid: "#f3e9dc", hi: "#ffffff", sh: "#8d6a4c", w: 6.2 },
+      chocolate: { mid: "#6e3216", hi: "#efc48a", sh: "#2a1208", w: 6.2 },
+      strawberry: { mid: "#c2181e", hi: "#ffc3b6", sh: "#6b0d10", w: 6.2 }
+    };
+    const SPRINKLE_COLORS = ["#e23b3b","#2f8f4e","#f4d35e","#fff7e8","#4aa3df","#f08ab0","#d4a017"];
+
+    function loadData() {
+      const q = new URLSearchParams(location.search).get("c") || "";
+      const raw = q || (location.hash || "").replace(/^#/, "");
+      if (!raw) return { n: "", t: "", m: "", f: "", c: 0, p: [], s: [], k: [] };
+      try {
+        let b64 = decodeURIComponent(raw).replace(/-/g, "+").replace(/_/g, "/");
+        while (b64.length % 4) b64 += "=";
+        return JSON.parse(decodeURIComponent(escape(atob(b64))));
+      } catch (e) {
+        return { n: "", t: "", m: "", f: "", c: 0, p: [], s: [], k: [] };
+      }
+    }
+
+    function drawTube(c, points, s) {
+      if (!points.length) return;
+      c.lineCap = "round";
+      c.lineJoin = "round";
+      const w = s.w;
+      function stroke(color, width, ox, oy, alpha) {
+        c.save();
+        c.globalAlpha = alpha == null ? 1 : alpha;
+        c.strokeStyle = color;
+        c.lineWidth = width;
+        c.beginPath();
+        c.moveTo(points[0].x + ox, points[0].y + oy);
+        for (let i = 1; i < points.length; i++) c.lineTo(points[i].x + ox, points[i].y + oy);
+        if (points.length === 1) c.lineTo(points[0].x + ox + 0.01, points[0].y + oy);
+        c.stroke();
+        c.restore();
+      }
+      stroke(s.sh, w + 1.3, 0.4, 0.8, 1);
+      stroke(s.mid, w, 0, 0, 1);
+      stroke(s.hi, Math.max(1.2, w * 0.28), -0.8, -1, 0.55);
+    }
+
+    function cakeRect(box) {
+      const base = box.querySelector("img.base");
+      const br = base.getBoundingClientRect();
+      const bb = box.getBoundingClientRect();
+      return {
+        x: br.left - bb.left,
+        y: br.top - bb.top,
+        w: br.width,
+        h: br.height
+      };
+    }
+
+    function render(data) {
+      const box = document.getElementById("box");
+      const sauce = document.getElementById("sauce");
+      const spr = document.getElementById("sprinkles");
+      const w = box.clientWidth, h = box.clientHeight;
+      if (w < 8 || h < 8) return null;
+      sauce.width = spr.width = Math.round(w * 2);
+      sauce.height = spr.height = Math.round(h * 2);
+      const sc = sauce.getContext("2d");
+      const kc = spr.getContext("2d");
+      sc.setTransform(2, 0, 0, 2, 0, 0);
+      kc.setTransform(2, 0, 0, 2, 0, 0);
+      sc.clearRect(0, 0, w, h);
+      kc.clearRect(0, 0, w, h);
+      box.querySelectorAll(".piece").forEach((n) => n.remove());
+      const cake = cakeRect(box);
+      const sx = cake.w / 1000, sy = cake.h / 1000;
+      document.getElementById("by").textContent = "by: " + ((data.n || "").trim() || "____");
+      return { box, sc, kc, w, h, cake, sx, sy };
+    }
+
+    function makePiece(row, cake, sx, sy) {
+      const id = ITEM_IDS[row[0]];
+      if (!id) return null;
+      const ww = row[3] != null ? row[3] * sx : Math.min(cake.w * 0.22, ITEM_W[row[0]] || 64);
+      const left = (cake.x + row[1] * sx) + "px";
+      const top = (cake.y + row[2] * sy) + "px";
+      if (id === "candle" || id.indexOf("candle") === 0) {
+        const wrap = document.createElement("div");
+        wrap.className = "piece candle";
+        wrap.style.width = ww + "px";
+        wrap.style.left = left;
+        wrap.style.top = top;
+        const img = document.createElement("img");
+        img.src = "img/" + id + ".png";
+        wrap.appendChild(img);
+        const flame = document.createElement("span");
+        flame.className = "flame";
+        wrap.appendChild(flame);
+        return wrap;
+      }
+      const img = document.createElement("img");
+      img.className = "piece";
+      img.src = "img/" + id + ".png";
+      img.style.width = ww + "px";
+      img.style.left = left;
+      img.style.top = top;
+      return img;
+    }
+
+    let replayTok = 0;
+    let sprinkleRaf = 0;
+
+    function stopReplay() {
+      replayTok += 1;
+      if (sprinkleRaf) cancelAnimationFrame(sprinkleRaf);
+      sprinkleRaf = 0;
+    }
+
+    function wait(ms, tok) {
+      return new Promise((res) => setTimeout(() => res(tok === replayTok), ms));
+    }
+
+    async function playReplay(data) {
+      const tok = ++replayTok;
+      if (sprinkleRaf) cancelAnimationFrame(sprinkleRaf);
+      const ctx = render(data);
+      if (!ctx || tok !== replayTok) return;
+      const { box, sc, kc, w, h, cake, sx, sy } = ctx;
+      const pieces = [];
+      (data.p || []).forEach((row) => {
+        const el = makePiece(row, cake, sx, sy);
+        if (!el) return;
+        box.appendChild(el);
+        pieces.push(el);
+      });
+      for (let i = 0; i < pieces.length; i++) {
+        if (tok !== replayTok) return;
+        pieces[i].classList.add("in");
+        if (!(await wait(pieces.length > 12 ? 140 : 260, tok))) return;
+      }
+      const strokes = (data.s || []).map((st) => {
+        const id = SAUCE_IDS[st[0]];
+        if (!id) return null;
+        const pts = (st[1] || []).map((pt) => ({ x: cake.x + pt[0] * sx, y: cake.y + pt[1] * sy }));
+        const spec = Object.assign({}, SAUCES[id]);
+        spec.w = Math.max(4, SAUCES[id].w * (cake.w / 280));
+        return { pts, spec };
+      }).filter(Boolean);
+      const done = [];
+      function paintSauce(extra) {
+        sc.clearRect(0, 0, w, h);
+        done.forEach((st) => drawTube(sc, st.pts, st.spec));
+        if (extra && extra.pts.length) drawTube(sc, extra.pts, extra.spec);
+      }
+      for (let s = 0; s < strokes.length; s++) {
+        const st = strokes[s];
+        const pts = st.pts;
+        const step = pts.length > 40 ? 3 : 1;
+        for (let i = 1; i <= pts.length; i += step) {
+          if (tok !== replayTok) return;
+          paintSauce({ pts: pts.slice(0, i), spec: st.spec });
+          if (!(await wait(16, tok))) return;
+        }
+        done.push(st);
+        paintSauce();
+      }
+      const grains = (data.k || []).map((g) => ({
+        x: cake.x + g[0] * sx,
+        y0: cake.y - 24,
+        y1: cake.y + g[1] * sy,
+        rot: (g[2] || 0) / 8,
+        col: SPRINKLE_COLORS[g[3] || 0],
+        sw: Math.max(2, (g[4] || 20) * sx),
+        sh: Math.max(1, (g[5] || 8) * sx),
+        t: 0
+      }));
+      if (!grains.length) return;
+      const start = performance.now();
+      function fall(now) {
+        if (tok !== replayTok) return;
+        const u = Math.min(1, (now - start) / 700);
+        kc.clearRect(0, 0, w, h);
+        grains.forEach((g, i) => {
+          const delay = Math.min(0.45, i * 0.012);
+          const p = Math.max(0, Math.min(1, (u - delay) / (1 - delay)));
+          const e = 1 - (1 - p) * (1 - p);
+          const y = g.y0 + (g.y1 - g.y0) * e;
+          kc.save();
+          kc.translate(g.x, y);
+          kc.rotate(g.rot);
+          kc.fillStyle = g.col;
+          kc.fillRect(-g.sw / 2, -g.sh / 2, g.sw, g.sh);
+          kc.restore();
+        });
+        if (u < 1) sprinkleRaf = requestAnimationFrame(fall);
+      }
+      sprinkleRaf = requestAnimationFrame(fall);
+    }
+
+    const FONT_COLORS = ["#c47a12", "#e23b3b", "#2f8f4e", "#ffffff", "#d45a8c"];
+    const data = loadData();
+    if (new URLSearchParams(location.search).get("preview") === "1") document.body.classList.add("preview");
+    const env = document.getElementById("env");
+    const again = document.getElementById("again");
+    const make = document.getElementById("make");
+    const hint = document.getElementById("hint");
+    const bgm = document.getElementById("bgm");
+    const paper = document.getElementById("paper");
+    const noteTo = document.getElementById("noteTo");
+    const noteMsg = document.getElementById("noteMsg");
+    const noteFrom = document.getElementById("noteFrom");
+    let typeTimer = 0;
+    const spark = FONT_COLORS[data.c || 0] || FONT_COLORS[0];
+    document.documentElement.style.setProperty("--spark", spark);
+
+    function clearType() {
+      if (typeTimer) {
+        clearTimeout(typeTimer);
+        typeTimer = 0;
+      }
+      noteTo.innerHTML = "";
+      noteMsg.innerHTML = "";
+      noteFrom.innerHTML = "";
+    }
+
+    function fillChars(el, text) {
+      Array.from(text || "").forEach((ch) => {
+        const s = document.createElement("span");
+        s.className = "tw";
+        s.textContent = ch === " " ? "\u00a0" : ch;
+        el.appendChild(s);
+      });
+    }
+
+    function typeMessage() {
+      clearType();
+      const to = (data.t || "").trim();
+      const body = (data.m || "").trim();
+      const from = (data.f || "").trim();
+      if (!to && !body && !from) {
+        paper.classList.remove("show");
+        return;
+      }
+      paper.classList.add("show");
+      fillChars(noteTo, to);
+      fillChars(noteMsg, body);
+      fillChars(noteFrom, from);
+      const chars = Array.from(document.querySelectorAll(".tw"));
+      let i = 0;
+      function step() {
+        if (i >= chars.length) return;
+        chars[i].classList.add("on");
+        const ch = chars[i].textContent;
+        i += 1;
+        const wait = /[.,!?]/.test(ch) ? 180 : 48;
+        typeTimer = setTimeout(step, wait);
+      }
+      if (chars.length) typeTimer = setTimeout(step, 280);
+    }
+
+    env.addEventListener("click", () => {
+      stopReplay();
+      env.classList.add("open");
+      hint.textContent = data.n ? ("A tree from " + data.n) : "A tree for you";
+      again.classList.add("show");
+      make.classList.add("show");
+      bgm.volume = 0.45;
+      bgm.play().catch(() => {});
+      typeMessage();
+      setTimeout(() => {
+        const base = document.querySelector("img.base");
+        const go = () => playReplay(data);
+        if (base && !base.complete) base.onload = go;
+        else go();
+      }, 720);
+    });
+    again.onclick = () => {
+      stopReplay();
+      env.classList.remove("open");
+      hint.textContent = "Tap the envelope";
+      again.classList.remove("show");
+      make.classList.remove("show");
+      paper.classList.remove("show");
+      clearType();
+      bgm.pause();
+      bgm.currentTime = 0;
+    };
+  </script>
+</body>
+</html>
