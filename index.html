@@ -106,14 +106,27 @@
     #cake {
       position: absolute;
       left: 50%;
-      top: 50%;
+      top: auto;
+      bottom: 30px;
       width: auto;
-      height: min(90%, 560px);
+      height: auto;
+      max-height: calc(100% - 40px);
       max-width: 46%;
-      transform: translate(-50%, -50%);
+      transform: translateX(-50%);
       pointer-events: none;
       user-select: none;
       object-fit: contain;
+    }
+    #ground {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 30px;
+      z-index: 6;
+      pointer-events: none;
+      background: linear-gradient(#f4f8fa, #d4e0e6);
+      box-shadow: 0 -2px 0 #c5d3da;
     }
     #sauceBake, #sauce {
       position: absolute;
@@ -295,7 +308,7 @@
       .tools { padding: 6px 8px; gap: 6px; }
       .tools button { padding: 8px 6px; font-size: 13px; min-width: 72px; flex: 1 1 16%; }
       .tray { grid-column: 2; grid-row: 3; }
-      #cake { height: 92%; max-width: 42%; }
+      #cake { max-height: calc(100% - 40px); max-width: 42%; }
     }
     .screen {
       position: fixed;
@@ -642,6 +655,7 @@
       </div>
       <div class="stage" id="stage">
         <img id="cake" src="img/tree-base.png" alt="tree">
+        <div id="ground"></div>
         <canvas id="sauceBake"></canvas>
         <canvas id="sauce"></canvas>
         <canvas id="sprinkles"></canvas>
@@ -790,9 +804,9 @@
           isStatic: true, friction: 0.95, frictionStatic: 1, restitution: 0.04, label: "pad"
         }));
       }
-      const floorY = Math.min(sr.height - 6, bot + 36);
-      pads.push(Bodies.rectangle(sr.width / 2, floorY, sr.width + 120, 18, {
-        isStatic: true, friction: 0.95, frictionStatic: 1, restitution: 0, label: "pad"
+      const floorY = sr.height - 22;
+      pads.push(Bodies.rectangle(sr.width / 2, floorY, sr.width + 120, 16, {
+        isStatic: true, friction: 0.98, frictionStatic: 1, restitution: 0.08, label: "pad"
       }));
       const wallL = Bodies.rectangle(-40, sr.height / 2, 80, sr.height + 80, { isStatic: true, label: "pad" });
       const wallR = Bodies.rectangle(sr.width + 40, sr.height / 2, 80, sr.height + 80, { isStatic: true, label: "pad" });
@@ -1890,6 +1904,8 @@
       missionOn = false;
       document.getElementById("mode").classList.add("hide");
       document.getElementById("missionBar").classList.remove("show");
+      sizeSauce();
+      resetCakePad();
     }
     document.getElementById("nameGo").onclick = startDecorate;
     document.getElementById("nameAsk").addEventListener("keydown", (e) => {
