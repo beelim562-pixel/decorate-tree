@@ -1626,7 +1626,7 @@
       toast("Making QR…");
       const url = await makeShortCard();
       if (!url) {
-        toast("Link too long. Draw less, then try again.");
+        toast("Could not make a short link. Try again.");
         return;
       }
       const img = document.getElementById("qrImg");
@@ -1750,17 +1750,48 @@
       const hash = btoa(unescape(encodeURIComponent(json))).replace(/=+$/, "");
       return new URL("card.html", location.href).href.split("?")[0].split("#")[0] + "?c=" + encodeURIComponent(hash);
     }
+    function cardBase() {
+      return new URL("card.html", location.href).href.split("?")[0].split("#")[0];
+    }
+    async function deflateB64(obj) {
+      if (!window.CompressionStream) return "";
+      const bytes = new TextEncoder().encode(JSON.stringify(obj));
+      const stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream("deflate-raw"));
+      const buf = await new Response(stream).arrayBuffer();
+      const u8 = new Uint8Array(buf);
+      let s = "";
+      for (let i = 0; i < u8.length; i++) s += String.fromCharCode(u8[i]);
+      return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    }
+    async function storeBlob(data) {
+      const r = await fetch("https://jsonblob.com/api/jsonBlob", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Accept": "application/json" },
+        body: JSON.stringify(data)
+      });
+      if (!r.ok) return "";
+      const id = r.headers.get("x-jsonblob") || "";
+      if (/^[A-Za-z0-9]+$/.test(id)) return id;
+      const loc = r.headers.get("location") || "";
+      const m = loc.match(/jsonBlob\/([A-Za-z0-9]+)/);
+      return m ? m[1] : "";
+    }
     async function makeShortCard() {
-      let data = packCard();
-      let url = await shortLink(cardUrl(data));
-      if (url) return url;
-      data.k = [];
-      url = await shortLink(cardUrl(data));
-      if (url) return url;
-      data.s = (data.s || []).map((st) => [st[0], (st[1] || []).filter((_, i) => i % 3 === 0).slice(0, 16)]);
-      url = await shortLink(cardUrl(data));
-      if (url) return url;
-      data.s = [];
+      const data = packCard();
+      const z = await deflateB64(data);
+      if (z) {
+        const u = await shortLink(cardBase() + "?z=" + z);
+        if (u) return u;
+        if (z.length < 1800) return cardBase() + "?z=" + z;
+      }
+      try {
+        const id = await storeBlob(data);
+        if (id) {
+          const longB = cardBase() + "?b=" + id;
+          const u = await shortLink(longB);
+          return u || longB;
+        }
+      } catch (e) {}
       return await shortLink(cardUrl(data));
     }
 
@@ -1799,7 +1830,7 @@
       toast("Making link…");
       const url = await makeShortCard();
       if (!url) {
-        toast("Link too long. Draw less, then try again.");
+        toast("Could not make a short link. Try again.");
         return;
       }
       const msg = url + "\nA card for you";

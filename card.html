@@ -329,16 +329,42 @@
     };
     const SPRINKLE_COLORS = ["#ffffff","#f4f8ff","#eaf3fc","#fffef6"];
 
-    function loadData() {
-      const q = new URLSearchParams(location.search).get("c") || "";
-      const raw = q || (location.hash || "").replace(/^#/, "");
-      if (!raw) return { n: "", t: "", m: "", f: "", c: 0, p: [], s: [], k: [] };
+    function b64urlToBytes(raw) {
+      let b64 = decodeURIComponent(raw).replace(/-/g, "+").replace(/_/g, "/");
+      while (b64.length % 4) b64 += "=";
+      const bin = atob(b64);
+      const u8 = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      return u8;
+    }
+    async function inflateJson(raw) {
+      const u8 = b64urlToBytes(raw);
+      const ds = new DecompressionStream("deflate-raw");
+      const buf = await new Response(new Blob([u8]).stream().pipeThrough(ds)).arrayBuffer();
+      return JSON.parse(new TextDecoder().decode(buf));
+    }
+    async function loadData() {
+      const empty = { n: "", t: "", m: "", f: "", c: 0, p: [], s: [], k: [] };
+      const q = new URLSearchParams(location.search);
+      const bid = q.get("b") || "";
+      if (/^[A-Za-z0-9]+$/.test(bid)) {
+        try {
+          const r = await fetch("https://jsonblob.com/api/jsonBlob/" + bid, { headers: { Accept: "application/json" } });
+          if (r.ok) return await r.json();
+        } catch (e) {}
+      }
+      const z = q.get("z") || "";
+      if (z) {
+        try { return await inflateJson(z); } catch (e) {}
+      }
+      const raw = q.get("c") || (location.hash || "").replace(/^#/, "");
+      if (!raw) return empty;
       try {
         let b64 = decodeURIComponent(raw).replace(/-/g, "+").replace(/_/g, "/");
         while (b64.length % 4) b64 += "=";
         return JSON.parse(decodeURIComponent(escape(atob(b64))));
       } catch (e) {
-        return { n: "", t: "", m: "", f: "", c: 0, p: [], s: [], k: [] };
+        return empty;
       }
     }
 
@@ -755,7 +781,8 @@
     }
 
     const FONT_COLORS = ["#c47a12", "#e23b3b", "#2f8f4e", "#ffffff", "#d45a8c"];
-    const data = loadData();
+    (async () => {
+    const data = await loadData();
     if (new URLSearchParams(location.search).get("preview") === "1") document.body.classList.add("preview");
     const env = document.getElementById("env");
     const again = document.getElementById("again");
@@ -842,6 +869,7 @@
       bgm.pause();
       bgm.currentTime = 0;
     };
+    })();
   </script>
 </body>
 </html>
