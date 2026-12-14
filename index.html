@@ -1624,7 +1624,11 @@
       document.getElementById("editMsg").classList.remove("show");
       document.getElementById("prevMsg").classList.remove("show");
       toast("Making QR…");
-      const url = await shortLink(cardUrl());
+      const url = await makeShortCard();
+      if (!url) {
+        toast("Link too long. Draw less, then try again.");
+        return;
+      }
       const img = document.getElementById("qrImg");
       img.src = "https://api.qrserver.com/v1/create-qr-code/?size=280x280&margin=8&data=" + encodeURIComponent(url);
       document.getElementById("qrPop").classList.add("show");
@@ -1690,7 +1694,7 @@
       });
       const s = savedStrokes.map((st) => [
         SAUCE_IDS.indexOf(st.id),
-        st.pts.filter((_, i) => i % 2 === 0).map((pt) => {
+        st.pts.filter((_, i) => i % 3 === 0).slice(0, 28).map((pt) => {
           const sr = stage.getBoundingClientRect();
           const x = sr.left + pt[0];
           const y = sr.top + pt[1];
@@ -1702,7 +1706,7 @@
       ]);
       const k = Composite.allBodies(world)
         .filter((b) => b.label === "sprinkle")
-        .slice(0, 40)
+        .slice(0, 24)
         .map((b) => {
           const sr = stage.getBoundingClientRect();
           const x = sr.left + b.position.x;
@@ -1727,12 +1731,37 @@
     }
 
     async function shortLink(longUrl) {
-      try {
-        const r = await fetch("https://is.gd/create.php?format=json&url=" + encodeURIComponent(longUrl));
-        const j = await r.json();
-        if (j && j.shorturl) return j.shorturl;
-      } catch (e) {}
-      return longUrl;
+      const apis = ["https://is.gd/create.php", "https://v.gd/create.php"];
+      for (let i = 0; i < apis.length; i++) {
+        try {
+          const r = await fetch(apis[i], {
+            method: "POST",
+            headers: { "Content-Type": "application/x-www-form-urlencoded" },
+            body: "format=simple&url=" + encodeURIComponent(longUrl)
+          });
+          const t = (await r.text()).trim();
+          if (/^https?:\/\/(?:is|v)\.gd\/[A-Za-z0-9]+$/.test(t)) return t;
+        } catch (e) {}
+      }
+      return "";
+    }
+    function cardUrl(data) {
+      const json = JSON.stringify(data || packCard());
+      const hash = btoa(unescape(encodeURIComponent(json))).replace(/=+$/, "");
+      return new URL("card.html", location.href).href.split("?")[0].split("#")[0] + "?c=" + encodeURIComponent(hash);
+    }
+    async function makeShortCard() {
+      let data = packCard();
+      let url = await shortLink(cardUrl(data));
+      if (url) return url;
+      data.k = [];
+      url = await shortLink(cardUrl(data));
+      if (url) return url;
+      data.s = (data.s || []).map((st) => [st[0], (st[1] || []).filter((_, i) => i % 3 === 0).slice(0, 16)]);
+      url = await shortLink(cardUrl(data));
+      if (url) return url;
+      data.s = [];
+      return await shortLink(cardUrl(data));
     }
 
     const FONT_COLORS = ["#c47a12", "#e23b3b", "#2f8f4e", "#ffffff", "#d45a8c"];
@@ -1767,9 +1796,12 @@
       document.getElementById("editMsg").classList.remove("show");
       document.getElementById("prevMsg").classList.remove("show");
       document.getElementById("prevFrame").src = "about:blank";
-      const longUrl = cardUrl();
       toast("Making link…");
-      const url = await shortLink(longUrl);
+      const url = await makeShortCard();
+      if (!url) {
+        toast("Link too long. Draw less, then try again.");
+        return;
+      }
       const msg = url + "\nA card for you";
       try {
         if (navigator.share) {
@@ -1786,12 +1818,6 @@
         toast(url);
       }
       window.open("https://wa.me/?text=" + encodeURIComponent(msg), "_blank");
-    }
-
-    function cardUrl() {
-      const json = JSON.stringify(packCard());
-      const hash = btoa(unescape(encodeURIComponent(json))).replace(/=+$/, "");
-      return new URL("card.html", location.href).href.split("?")[0].split("#")[0] + "?c=" + encodeURIComponent(hash);
     }
 
     function showPreview() {
