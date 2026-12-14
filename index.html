@@ -491,7 +491,7 @@
       cursor: pointer;
     }
     #msgYes, #msgSend, #prevSend, #stepGo { background: #2f8f4e; color: #fff; }
-    #msgNo, #msgSkip, #prevBack, #stepHear { background: #d9cbb6; color: #2a1c16; }
+    #msgNo, #msgSkip, #msgBack, #prevBack, #stepHear { background: #d9cbb6; color: #2a1c16; }
     .preview-frame {
       width: 100%;
       height: min(52vh, 380px);
@@ -594,6 +594,7 @@
       <div class="row">
         <button id="msgSend" type="button">Preview</button>
         <button id="msgSkip" type="button">No message</button>
+        <button id="msgBack" type="button">Back</button>
       </div>
     </div>
   </div>
@@ -1866,6 +1867,10 @@
       document.getElementById("msgBody").value = "";
       document.getElementById("msgFrom").value = "";
       afterMessage();
+    };
+    document.getElementById("msgBack").onclick = () => {
+      document.getElementById("editMsg").classList.remove("show");
+      document.getElementById("askMsg").classList.add("show");
     };
     document.getElementById("msgYes").onclick = () => {
       document.getElementById("askMsg").classList.remove("show");
