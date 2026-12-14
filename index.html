@@ -1731,16 +1731,16 @@
     }
 
     async function shortLink(longUrl) {
-      const apis = ["https://is.gd/create.php", "https://v.gd/create.php"];
+      const apis = [
+        "https://is.gd/create.php?format=json&url=",
+        "https://v.gd/create.php?format=json&url="
+      ];
       for (let i = 0; i < apis.length; i++) {
         try {
-          const r = await fetch(apis[i], {
-            method: "POST",
-            headers: { "Content-Type": "application/x-www-form-urlencoded" },
-            body: "format=simple&url=" + encodeURIComponent(longUrl)
-          });
-          const t = (await r.text()).trim();
-          if (/^https?:\/\/(?:is|v)\.gd\/[A-Za-z0-9]+$/.test(t)) return t;
+          const r = await fetch(apis[i] + encodeURIComponent(longUrl));
+          const j = await r.json();
+          const u = (j && j.shorturl) || "";
+          if (/^https?:\/\/(?:is|v)\.gd\/[A-Za-z0-9]+$/.test(u)) return u;
         } catch (e) {}
       }
       return "";
@@ -1780,18 +1780,11 @@
       const data = packCard();
       const z = await deflateB64(data);
       if (z) {
-        const u = await shortLink(cardBase() + "?z=" + z);
+        const zUrl = cardBase() + "?z=" + z;
+        const u = await shortLink(zUrl);
         if (u) return u;
-        if (z.length < 1800) return cardBase() + "?z=" + z;
+        if (zUrl.length < 2800) return zUrl;
       }
-      try {
-        const id = await storeBlob(data);
-        if (id) {
-          const longB = cardBase() + "?b=" + id;
-          const u = await shortLink(longB);
-          return u || longB;
-        }
-      } catch (e) {}
       return await shortLink(cardUrl(data));
     }
 
